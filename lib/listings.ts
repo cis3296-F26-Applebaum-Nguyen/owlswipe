@@ -191,5 +191,6 @@ export function validateListingDraft(input: Record<string, unknown>, now = new D
 
 export type CreateListingState =
   | { status: "idle" }
-  | { status: "error"; errors: ListingFieldErrors }
-  | { status: "success"; listing: NewListing };
+  /** `message` is for problems that aren't about one field, like not being signed in. */
+  | { status: "error"; errors: ListingFieldErrors; message?: string }
+  | { status: "success"; listing: MarketplaceListing };

@@ -1,4 +1,4 @@
--- Run after the migration in a development Supabase SQL Editor or with psql.
+-- Run after all migrations in a development Supabase SQL Editor or with psql.
 -- All fixtures and helper functions are rolled back; no test accounts are saved.
 begin;
 
@@ -33,44 +33,95 @@ select pg_temp.assert_true((select count(*) = 3 from public.profiles
     '00000000-0000-4000-8000-000000000002',
     '00000000-0000-4000-8000-000000000003')), 'Auth creates profiles');
 
-insert into public.listings
-  (id, seller_id, location, available_at, quantity_available, price_in_cents, status)
+-- Listing 1 and 5 are on sale; 2 is sold, 3's window is over, 4 was cancelled.
+insert into public.listings (id, seller_id, restaurant_slug, swipe_count, total_price_in_cents,
+    available_from, available_until, status)
 values
-  ('10000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000001',
-    'Test restaurant', now() + interval '1 day', 3, 500, 'available'),
-  ('10000000-0000-4000-8000-000000000002', '00000000-0000-4000-8000-000000000001',
-    'Test restaurant', now() + interval '1 day', 0, 500, 'sold_out'),
-  ('10000000-0000-4000-8000-000000000003', '00000000-0000-4000-8000-000000000001',
-    'Test restaurant', now() - interval '1 day', 3, 500, 'available'),
-  ('10000000-0000-4000-8000-000000000004', '00000000-0000-4000-8000-000000000001',
-    'Test restaurant', now() + interval '1 day', 3, 500, 'cancelled');
+  ('10000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000001', 'wingstop', 2,
+    1500, now() + interval '1 day', now() + interval '1 day 2 hours', 'available'),
+  ('10000000-0000-4000-8000-000000000002', '00000000-0000-4000-8000-000000000001', 'wingstop', 1,
+    700, now() + interval '1 day', now() + interval '1 day 2 hours', 'sold_out'),
+  ('10000000-0000-4000-8000-000000000003', '00000000-0000-4000-8000-000000000001', 'wingstop', 1,
+    700, now() - interval '1 day', now() - interval '22 hours', 'available'),
+  ('10000000-0000-4000-8000-000000000004', '00000000-0000-4000-8000-000000000001', 'wingstop', 1,
+    700, now() + interval '1 day', now() + interval '1 day 2 hours', 'cancelled'),
+  ('10000000-0000-4000-8000-000000000005', '00000000-0000-4000-8000-000000000001', 'chick-fil-a', 1,
+    800, now() + interval '1 day', now() + interval '1 day 2 hours', 'available');
 
-insert into public.orders (id, listing_id, buyer_id, quantity, status) values
+insert into public.orders (id, listing_id, buyer_id, pickup_at, order_details, budget_in_cents, status)
+values
   ('20000000-0000-4000-8000-000000000001', '10000000-0000-4000-8000-000000000001',
-    '00000000-0000-4000-8000-000000000002', 2, 'completed'),
-  ('20000000-0000-4000-8000-000000000002', '10000000-0000-4000-8000-000000000001',
-    '00000000-0000-4000-8000-000000000002', 1, 'payment_pending');
+    '00000000-0000-4000-8000-000000000002', now() + interval '1 day 30 minutes',
+    '2x 6 pc wings combo', 2140, 'completed'),
+  ('20000000-0000-4000-8000-000000000002', '10000000-0000-4000-8000-000000000005',
+    '00000000-0000-4000-8000-000000000002', now() + interval '1 day 1 hour',
+    'Spicy chicken sandwich meal', 1070, 'payment_pending');
+
+select pg_temp.assert_true((select seller_id = '00000000-0000-4000-8000-000000000001'
+    and restaurant_slug = 'wingstop' and swipe_count = 2 and total_in_cents = 1500
+  from public.orders where id = '20000000-0000-4000-8000-000000000001'),
+  'Orders copy the seller, restaurant, swipes, and price from the listing');
 
 insert into public.payments (id, user_id, order_id, type, amount_in_cents, status) values
   ('30000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000002',
-    '20000000-0000-4000-8000-000000000001', 'purchase', 1000, 'succeeded'),
+    '20000000-0000-4000-8000-000000000001', 'purchase', 1500, 'succeeded'),
   ('30000000-0000-4000-8000-000000000002', '00000000-0000-4000-8000-000000000001',
-    '20000000-0000-4000-8000-000000000001', 'sale', 1000, 'succeeded');
+    '20000000-0000-4000-8000-000000000001', 'sale', 1500, 'succeeded');
 
-update public.listings set location = 'Changed restaurant', price_in_cents = 900
+update public.listings set restaurant_slug = 'panda-express', total_price_in_cents = 900
 where id = '10000000-0000-4000-8000-000000000001';
-select pg_temp.assert_true((select location = 'Test restaurant' and total_in_cents = 1000
+select pg_temp.assert_true((select restaurant_slug = 'wingstop' and total_in_cents = 1500
   from public.orders where id = '20000000-0000-4000-8000-000000000001'),
-  'Orders retain their original location and price');
+  'Orders keep their original restaurant and price');
 
-select pg_temp.expect_error($q$update public.orders set quantity = 5
+-- A bundle sells once; a declined order frees it again.
+select pg_temp.expect_error($q$insert into public.orders
+  (listing_id, buyer_id, pickup_at, order_details, budget_in_cents) values
+  ('10000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000003',
+    now() + interval '1 day 30 minutes', 'Wings', 2140)$q$, '23505');
+insert into public.orders (listing_id, buyer_id, pickup_at, order_details, budget_in_cents,
+    status, decline_reason)
+values ('10000000-0000-4000-8000-000000000005', '00000000-0000-4000-8000-000000000003',
+  now() + interval '1 day 30 minutes', 'Nuggets', 1070, 'declined', 'item_unavailable');
+
+-- Invalid orders.
+select pg_temp.expect_error($q$insert into public.orders
+  (listing_id, buyer_id, pickup_at, order_details, budget_in_cents) values
+  ('10000000-0000-4000-8000-000000000002', '00000000-0000-4000-8000-000000000003',
+    now() + interval '1 day 30 minutes', 'Wings', 1070)$q$, '23514');
+select pg_temp.expect_error($q$insert into public.orders
+  (listing_id, buyer_id, pickup_at, order_details, budget_in_cents) values
+  ('10000000-0000-4000-8000-000000000004', '00000000-0000-4000-8000-000000000003',
+    now() + interval '1 day 2 hours', 'Wings', 1070)$q$, '23514');
+select pg_temp.expect_error($q$insert into public.orders
+  (listing_id, buyer_id, pickup_at, order_details, budget_in_cents) values
+  ('10000000-0000-4000-8000-000000000005', '00000000-0000-4000-8000-000000000003',
+    now() + interval '1 day 1 hour 50 minutes', 'Too late in the window', 1070)$q$, '23514');
+select pg_temp.expect_error($q$insert into public.orders
+  (listing_id, buyer_id, pickup_at, order_details, budget_in_cents) values
+  ('10000000-0000-4000-8000-000000000005', '00000000-0000-4000-8000-000000000001',
+    now() + interval '1 day 30 minutes', 'My own listing', 1070)$q$, '23514');
+select pg_temp.expect_error($q$insert into public.orders
+  (listing_id, buyer_id, pickup_at, order_details, budget_in_cents) values
+  ('10000000-0000-4000-8000-000000000005', '00000000-0000-4000-8000-000000000003',
+    now() + interval '1 day 30 minutes', '   ', 1070)$q$, '23514');
+select pg_temp.expect_error($q$update public.orders set status = 'declined'
+  where id = '20000000-0000-4000-8000-000000000002'$q$, '23514');
+select pg_temp.expect_error($q$update public.orders set decline_reason = 'other'
+  where id = '20000000-0000-4000-8000-000000000002'$q$, '23514');
+select pg_temp.expect_error($q$update public.orders set swipe_count = 1
   where id = '20000000-0000-4000-8000-000000000001'$q$, '23514');
-select pg_temp.expect_error($q$insert into public.orders (listing_id, buyer_id, quantity)
-  values ('10000000-0000-4000-8000-000000000001',
-    '00000000-0000-4000-8000-000000000001', 1)$q$, '23514');
-select pg_temp.expect_error($q$update public.listings set price_in_cents = 0
+select pg_temp.expect_error($q$update public.orders set order_details = 'Something else'
+  where id = '20000000-0000-4000-8000-000000000001'$q$, '23514');
+
+-- Invalid listings.
+select pg_temp.expect_error($q$update public.listings set total_price_in_cents = 0
   where id = '10000000-0000-4000-8000-000000000001'$q$, '23514');
-select pg_temp.expect_error($q$update public.listings set quantity_available = -1
+select pg_temp.expect_error($q$update public.listings set swipe_count = 3
+  where id = '10000000-0000-4000-8000-000000000001'$q$, '23514');
+select pg_temp.expect_error($q$update public.listings set restaurant_slug = 'Test Restaurant'
+  where id = '10000000-0000-4000-8000-000000000001'$q$, '23514');
+select pg_temp.expect_error($q$update public.listings set available_until = available_from + interval '15 minutes'
   where id = '10000000-0000-4000-8000-000000000001'$q$, '23514');
 select pg_temp.expect_error($q$delete from public.listings
   where id = '10000000-0000-4000-8000-000000000001'$q$, '23503,23001');
@@ -83,9 +134,9 @@ select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000002
 select pg_temp.assert_true((select count(*) = 1 from public.profiles), 'Only own profile is visible');
 select pg_temp.assert_true((select count(*) = 2 from public.orders), 'Buyer sees their orders');
 select pg_temp.assert_true((select count(*) = 1 from public.payments), 'Buyer sees only their payment');
-select pg_temp.assert_true((select count(*) = 1 from public.listings
+select pg_temp.assert_true((select count(*) = 2 from public.listings
   where seller_id = '00000000-0000-4000-8000-000000000001'),
-  'Marketplace hides expired, sold-out, and cancelled listings');
+  'Marketplace hides ended, sold-out, and cancelled listings');
 
 update public.profiles set display_name = 'Test buyer'
 where id = '00000000-0000-4000-8000-000000000002';
@@ -93,7 +144,11 @@ select pg_temp.assert_true((select display_name = 'Test buyer' from public.profi
   'Users can update their own display name');
 select pg_temp.expect_error($q$update public.orders set status = 'completed'$q$, '42501');
 select pg_temp.expect_error($q$update public.payments set status = 'succeeded'$q$, '42501');
-select pg_temp.expect_error($q$update public.listings set quantity_available = 99$q$, '42501');
+select pg_temp.expect_error($q$update public.listings set status = 'sold_out'$q$, '42501');
+select pg_temp.expect_error($q$insert into public.listings (seller_id, restaurant_slug, swipe_count,
+    total_price_in_cents, available_from, available_until) values
+  ('00000000-0000-4000-8000-000000000002', 'wingstop', 1, 700,
+    now() + interval '1 day', now() + interval '1 day 1 hour')$q$, '42501');
 
 select pg_temp.expect_error($q$insert into public.seller_ratings
   (order_id, buyer_id, seller_id, rating) values
@@ -117,7 +172,8 @@ select pg_temp.expect_error($q$insert into public.seller_ratings
     '00000000-0000-4000-8000-000000000001', 4)$q$, '23505');
 
 select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000003', true);
-select pg_temp.assert_true((select count(*) = 0 from public.orders), 'Other users cannot read orders');
+select pg_temp.assert_true((select count(*) = 1 from public.orders),
+  'Other users see only their own (declined) order');
 select pg_temp.assert_true((select count(*) = 0 from public.payments), 'Other users cannot read payments');
 update public.seller_ratings set rating = 1
 where order_id = '20000000-0000-4000-8000-000000000001';
@@ -129,9 +185,9 @@ select pg_temp.expect_error($q$insert into public.seller_ratings
     '00000000-0000-4000-8000-000000000001', 5)$q$, '42501');
 
 select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000001', true);
-select pg_temp.assert_true((select count(*) = 2 from public.orders), 'Seller sees their sales');
+select pg_temp.assert_true((select count(*) = 3 from public.orders), 'Seller sees their sales');
 select pg_temp.assert_true((select count(*) = 1 from public.payments), 'Seller sees only their payment');
-select pg_temp.assert_true((select count(*) = 4 from public.listings
+select pg_temp.assert_true((select count(*) = 5 from public.listings
   where seller_id = '00000000-0000-4000-8000-000000000001'), 'Seller sees all their listings');
 
 reset role;

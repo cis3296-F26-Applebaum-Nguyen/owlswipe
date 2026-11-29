@@ -1,7 +1,10 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { NewListingForm } from "@/components/listings/new-listing-form";
+
+// The real action talks to Supabase on the server; these tests only cover the form.
+vi.mock("@/app/(dashboard)/listings/new/actions", () => ({ createListing: vi.fn() }));
 import type { Restaurant } from "@/lib/restaurants";
 
 const restaurant: Restaurant = { slug: "zen", name: "Zen", brandColor: "#334155" };

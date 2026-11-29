@@ -3,7 +3,7 @@ import Link from "next/link";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import type { MarketplaceStats } from "@/lib/placeholder-data";
+import type { MarketplaceStats } from "@/lib/marketplace";
 import { formatCents } from "@/lib/utils";
 import type { WalletSnapshot } from "@/src/server/modules/wallet";
 

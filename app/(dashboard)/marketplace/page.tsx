@@ -3,7 +3,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { RestaurantLogo } from "@/components/marketplace/restaurant-logo";
-import { getListingCountsByRestaurant } from "@/lib/placeholder-data";
+import { SignInNotice } from "@/components/sign-in-notice";
+import { getCurrentUserId } from "@/lib/auth/current-user";
+import { getListingCountsByRestaurant } from "@/lib/data/listings";
 import { marketplaceRestaurants } from "@/lib/restaurants";
 import { cn } from "@/lib/utils";
 
@@ -12,7 +14,7 @@ export const metadata: Metadata = {
 };
 
 export default async function MarketplacePage() {
-  const counts = await getListingCountsByRestaurant();
+  const [counts, userId] = await Promise.all([getListingCountsByRestaurant(), getCurrentUserId()]);
 
   return (
     <div className="space-y-6">
@@ -20,6 +22,10 @@ export default async function MarketplacePage() {
         <h1 className="text-3xl font-bold tracking-tight">Marketplace</h1>
         <p className="text-slate-400">Pick a restaurant to see the meal swipes students are selling.</p>
       </div>
+
+      {userId ? null : (
+        <SignInNotice>Sign in with your school email to see the swipes students are selling.</SignInNotice>
+      )}
 
       <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         {marketplaceRestaurants.map((restaurant) => {

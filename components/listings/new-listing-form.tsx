@@ -103,13 +103,13 @@ export function NewListingForm({ restaurant, now: renderedAt }: Props) {
       <div className="space-y-4 rounded-xl bg-emerald-500/10 p-5 ring-1 ring-emerald-400/30">
         <p className="flex items-center gap-2 text-lg font-semibold">
           <CircleCheck aria-hidden="true" className="size-5 text-emerald-300" />
-          Your listing is ready
+          Your listing is live
         </p>
         <ul>
-          <ListingCard listing={{ ...state.listing, id: "new" }} now={now} showBuyButton={false} />
+          <ListingCard listing={state.listing} now={now} showBuyButton={false} />
         </ul>
-        <p className="rounded-md bg-amber-400/10 p-3 text-sm text-amber-200 ring-1 ring-amber-400/30">
-          Listings aren&apos;t saved yet. This one will go live on the marketplace once the database is connected.
+        <p className="text-sm text-slate-300">
+          Students can see it on the marketplace now.
         </p>
         <div className="flex flex-wrap gap-2">
           <Button asChild className="bg-blue-600 text-white hover:bg-blue-500">
@@ -297,6 +297,7 @@ export function NewListingForm({ restaurant, now: renderedAt }: Props) {
         )}
 
         <FieldError>{serverErrors.restaurant}</FieldError>
+        <FieldError>{state.status === "error" ? state.message : undefined}</FieldError>
         <Button
           className="h-12 w-full bg-blue-600 text-base font-semibold text-white hover:bg-blue-500"
           disabled={!canSubmit}

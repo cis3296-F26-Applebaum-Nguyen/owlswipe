@@ -15,6 +15,8 @@ import {
   overlapsPickupRange,
   parseListingFilters,
   parseTimeParam,
+  listingFromRow,
+  marketplaceStats,
 } from "@/lib/marketplace";
 
 // November dates, so campus time is UTC-5.
@@ -166,5 +168,48 @@ describe("parseOrderDetails", () => {
     expect(parseOrderDetails("   ")).toBeUndefined();
     expect(parseOrderDetails(undefined)).toBeUndefined();
     expect(parseOrderDetails("x".repeat(301))).toBeUndefined();
+  });
+});
+
+describe("listingFromRow", () => {
+  it("maps database columns to the listing the UI uses", () => {
+    expect(
+      listingFromRow({
+        id: "a1",
+        restaurant_slug: "wingstop",
+        swipe_count: 2,
+        total_price_in_cents: 1500,
+        // Postgres returns timestamptz with an offset; the UI gets ISO strings.
+        available_from: "2026-11-28T11:00:00-05:00",
+        available_until: "2026-11-28T13:00:00+00:00",
+      }),
+    ).toEqual({
+      id: "a1",
+      restaurantSlug: "wingstop",
+      swipeCount: 2,
+      totalPriceInCents: 1500,
+      availableFrom: "2026-11-28T16:00:00.000Z",
+      availableUntil: "2026-11-28T13:00:00.000Z",
+    });
+  });
+});
+
+describe("marketplaceStats", () => {
+  it("summarizes listings per swipe", () => {
+    expect(
+      marketplaceStats([
+        listing("a", 1500, 2, "2026-11-27T17:00:00Z", "2026-11-27T18:00:00Z"),
+        listing("b", 700, 1, "2026-11-27T17:00:00Z", "2026-11-27T18:00:00Z"),
+      ]),
+    ).toEqual({ activeListings: 2, swipesForSale: 3, lowestPerSwipeInCents: 700, averagePerSwipeInCents: 733 });
+  });
+
+  it("has no prices when nothing is for sale", () => {
+    expect(marketplaceStats([])).toEqual({
+      activeListings: 0,
+      swipesForSale: 0,
+      lowestPerSwipeInCents: null,
+      averagePerSwipeInCents: null,
+    });
   });
 });

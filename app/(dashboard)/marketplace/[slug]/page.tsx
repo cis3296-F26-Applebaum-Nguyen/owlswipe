@@ -7,6 +7,7 @@ import { Suspense } from "react";
 import { ListingCard } from "@/components/marketplace/listing-card";
 import { ListingFilters } from "@/components/marketplace/listing-filters";
 import { RestaurantLogo } from "@/components/marketplace/restaurant-logo";
+import { SignInNotice } from "@/components/sign-in-notice";
 import {
   filterListings,
   BREAKFAST_SWIPE_VALUE_IN_CENTS,
@@ -14,7 +15,8 @@ import {
   parseListingFilters,
   SWIPE_VALUE_IN_CENTS,
 } from "@/lib/marketplace";
-import { getAvailableListings } from "@/lib/placeholder-data";
+import { getCurrentUserId } from "@/lib/auth/current-user";
+import { getAvailableListings } from "@/lib/data/listings";
 import { getMarketplaceRestaurant } from "@/lib/restaurants";
 import { formatCents } from "@/lib/utils";
 
@@ -32,7 +34,7 @@ export default async function RestaurantListingsPage({ params, searchParams }: P
   const restaurant = getMarketplaceRestaurant((await params).slug);
   if (!restaurant) notFound();
 
-  const allListings = await getAvailableListings(restaurant.slug);
+  const [allListings, userId] = await Promise.all([getAvailableListings(restaurant.slug), getCurrentUserId()]);
   const listings = filterListings(allListings, parseListingFilters(await searchParams));
   const now = new Date();
 
@@ -56,6 +58,10 @@ export default async function RestaurantListingsPage({ params, searchParams }: P
         {formatCents(BREAKFAST_SWIPE_VALUE_IN_CENTS)} before 11 AM). Up to {MAX_SWIPES_PER_LISTING} swipes can be
         stacked in one order, and listings are sold as a bundle.
       </p>
+
+      {userId ? null : (
+        <SignInNotice>Sign in with your school email to see and buy {restaurant.name} swipes.</SignInNotice>
+      )}
 
       <Suspense>
         <ListingFilters />
