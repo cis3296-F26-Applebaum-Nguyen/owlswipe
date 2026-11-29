@@ -2,16 +2,23 @@ import "server-only";
 
 import { cache } from "react";
 
+import { isAllowedEmail } from "@/lib/auth/email-domains";
 import { createClient } from "@/lib/supabase/server";
 
+export type CurrentUser = { id: string; email: string };
+
 /**
- * The signed-in user's id, or null when nobody is signed in. Checked once per request.
- *
- * TODO(auth): The login flow (#13/#17) still has to make sure only verified school emails
- * get a session. Until then this is just "has a Supabase session".
+ * The signed-in student, or null. Checked once per request. Sessions for emails outside
+ * the allowed school domains are ignored, in case one was created before the signup hook.
  */
-export const getCurrentUserId = cache(async (): Promise<string | null> => {
+export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
   const supabase = await createClient();
   const { data } = await supabase.auth.getClaims();
-  return data?.claims.sub ?? null;
+  const claims = data?.claims;
+  if (!claims?.sub || !claims.email || !isAllowedEmail(claims.email)) return null;
+  return { id: claims.sub, email: claims.email };
 });
+
+export async function getCurrentUserId() {
+  return (await getCurrentUser())?.id ?? null;
+}
