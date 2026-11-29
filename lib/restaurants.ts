@@ -11,10 +11,8 @@ export type Restaurant = {
   brandColor: string;
   /** Optional logo in /public, e.g. "/restaurants/chick-fil-a.svg". */
   logoSrc?: string;
-  /** Temporarily left off the marketplace. Kept here so it's easy to bring back. */
+  /** Temporarily left off the marketplace and the sell page. Kept here so it's easy to bring back. */
   hiddenFromMarketplace?: boolean;
-  /** Shown on the marketplace only for now; the sell page doesn't offer it yet. */
-  marketplaceOnly?: boolean;
 };
 
 const MORGAN = "Morgan Hall food court";
@@ -33,14 +31,14 @@ export const restaurants: Restaurant[] = [
   { slug: "zen", name: "Zen", location: STUDENT_CENTER, brandColor: "#334155" },
   { slug: "freshens", name: "Freshëns", location: MORGAN, brandColor: "#0091c9", logoSrc: "/restaurants/freshens.png" },
   { slug: "fresh-food-studio", name: "Fresh Food Studio", brandColor: "#0f9d74", hiddenFromMarketplace: true },
-  { slug: "halal-shack", name: "Halal Shack", location: STUDENT_CENTER, brandColor: "#ffd400", logoSrc: "/restaurants/halal-shack.png", marketplaceOnly: true },
+  { slug: "halal-shack", name: "Halal Shack", location: STUDENT_CENTER, brandColor: "#ffd400", logoSrc: "/restaurants/halal-shack.png" },
 ];
 
 export function getRestaurant(slug: string) {
   return restaurants.find((restaurant) => restaurant.slug === slug);
 }
 
-/** Restaurants buyers can browse right now. */
+/** Restaurants students can buy and sell swipes for right now. */
 export const marketplaceRestaurants = restaurants.filter((restaurant) => !restaurant.hiddenFromMarketplace);
 
 export function getMarketplaceRestaurant(slug: string) {

@@ -112,7 +112,7 @@ const hourFormatter = new Intl.DateTimeFormat("en-US", {
   hourCycle: "h23",
 });
 
-function campusMinuteOfDay(date: Date) {
+export function campusMinuteOfDay(date: Date) {
   const parts = hourFormatter.formatToParts(date);
   const hour = Number(parts.find((part) => part.type === "hour")?.value);
   const minute = Number(parts.find((part) => part.type === "minute")?.value);
@@ -179,7 +179,10 @@ const SLOT_MS = PICKUP_SLOT_MINUTES * 60_000;
  * PICKUP_LEAD_MINUTES from now. (Campus UTC offsets are whole hours, so quarter
  * hours in UTC are quarter hours in campus time too.)
  */
-export function pickupSlots(listing: MarketplaceListing, now = new Date()) {
+export function pickupSlots(
+  listing: Pick<MarketplaceListing, "availableFrom" | "availableUntil">,
+  now = new Date(),
+) {
   const earliest = Math.max(
     new Date(listing.availableFrom).getTime(),
     now.getTime() + PICKUP_LEAD_MINUTES * 60_000,
