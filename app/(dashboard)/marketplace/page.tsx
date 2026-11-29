@@ -4,7 +4,7 @@ import Link from "next/link";
 
 import { RestaurantLogo } from "@/components/marketplace/restaurant-logo";
 import { getListingCountsByRestaurant } from "@/lib/placeholder-data";
-import { restaurants } from "@/lib/restaurants";
+import { marketplaceRestaurants } from "@/lib/restaurants";
 import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = {
@@ -22,7 +22,7 @@ export default async function MarketplacePage() {
       </div>
 
       <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        {restaurants.map((restaurant) => {
+        {marketplaceRestaurants.map((restaurant) => {
           const count = counts.get(restaurant.slug) ?? 0;
 
           return (

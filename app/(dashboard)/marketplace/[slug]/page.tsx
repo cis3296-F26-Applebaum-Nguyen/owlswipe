@@ -15,7 +15,7 @@ import {
   SWIPE_VALUE_IN_CENTS,
 } from "@/lib/marketplace";
 import { getAvailableListings } from "@/lib/placeholder-data";
-import { getRestaurant } from "@/lib/restaurants";
+import { getMarketplaceRestaurant } from "@/lib/restaurants";
 import { formatCents } from "@/lib/utils";
 
 type Props = {
@@ -24,12 +24,12 @@ type Props = {
 };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const restaurant = getRestaurant((await params).slug);
+  const restaurant = getMarketplaceRestaurant((await params).slug);
   return { title: restaurant ? `${restaurant.name} swipes` : "Marketplace" };
 }
 
 export default async function RestaurantListingsPage({ params, searchParams }: Props) {
-  const restaurant = getRestaurant((await params).slug);
+  const restaurant = getMarketplaceRestaurant((await params).slug);
   if (!restaurant) notFound();
 
   const allListings = await getAvailableListings(restaurant.slug);
