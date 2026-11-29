@@ -128,6 +128,34 @@ select pg_temp.expect_error($q$delete from public.listings
 select pg_temp.expect_error($q$update public.payments set amount_in_cents = -1
   where id = '30000000-0000-4000-8000-000000000001'$q$, '23514');
 
+-- School-email signup hook (Supabase Auth calls it before creating a user).
+select pg_temp.assert_true(public.hook_restrict_signup_by_email_domain(
+  '{"user": {"email": " Student@Temple.EDU "}}') = '{}'::jsonb, 'School emails can sign up');
+select pg_temp.assert_true((select bool_and(public.hook_restrict_signup_by_email_domain(
+    jsonb_build_object('user', jsonb_build_object('email', email))) -> 'error' ->> 'http_code' = '403')
+  from unnest(array['someone@gmail.com', 'a@b@temple.edu', 'x@nottemple.edu',
+    'x@temple.edu.example.com', 'x@students.temple.edu', 'temple.edu', '']) as email),
+  'Other addresses cannot sign up');
+select pg_temp.assert_true(public.hook_restrict_signup_by_email_domain('{"user": {}}') ? 'error',
+  'Signups without an email are rejected');
+select pg_temp.assert_true(
+  has_function_privilege('supabase_auth_admin', 'public.hook_restrict_signup_by_email_domain(jsonb)', 'execute')
+    and has_table_privilege('supabase_auth_admin', 'public.allowed_email_domains', 'select'),
+  'Supabase Auth can run the signup hook');
+
+-- Login rate limits.
+select pg_temp.assert_true((select bool_and(public.record_auth_attempt(
+    'rate-db-test@temple.edu', 'send_code', 5, interval '1 hour')) from generate_series(1, 5)),
+  'The first five code requests are allowed');
+select pg_temp.assert_true(not public.record_auth_attempt(
+    'rate-db-test@temple.edu', 'send_code', 5, interval '1 hour'), 'A sixth code request is refused');
+select pg_temp.assert_true(public.record_auth_attempt(
+    'rate-db-test@temple.edu', 'verify_code', 5, interval '1 hour'), 'Limits are counted per kind');
+select pg_temp.assert_true(public.record_auth_attempt(
+    'other-rate-db-test@temple.edu', 'send_code', 5, interval '1 hour'), 'Limits are counted per email');
+select pg_temp.assert_true((select count(*) = 7 from public.auth_attempts
+  where email like '%rate-db-test@temple.edu'), 'Refused requests are not recorded');
+
 -- Test real database roles, not just queries run as the database owner.
 set local role authenticated;
 select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000002', true);
@@ -145,6 +173,10 @@ select pg_temp.assert_true((select display_name = 'Test buyer' from public.profi
 select pg_temp.expect_error($q$update public.orders set status = 'completed'$q$, '42501');
 select pg_temp.expect_error($q$update public.payments set status = 'succeeded'$q$, '42501');
 select pg_temp.expect_error($q$update public.listings set status = 'sold_out'$q$, '42501');
+select pg_temp.expect_error('select * from public.auth_attempts', '42501');
+select pg_temp.expect_error('select * from public.allowed_email_domains', '42501');
+select pg_temp.expect_error($q$select public.record_auth_attempt('x@temple.edu', 'send_code', 5, interval '1 hour')$q$, '42501');
+select pg_temp.expect_error($q$select public.hook_restrict_signup_by_email_domain('{}')$q$, '42501');
 select pg_temp.expect_error($q$insert into public.listings (seller_id, restaurant_slug, swipe_count,
     total_price_in_cents, available_from, available_until) values
   ('00000000-0000-4000-8000-000000000002', 'wingstop', 1, 700,
@@ -197,6 +229,8 @@ select pg_temp.expect_error('select * from public.listings', '42501');
 select pg_temp.expect_error('select * from public.orders', '42501');
 select pg_temp.expect_error('select * from public.payments', '42501');
 select pg_temp.expect_error('select * from public.seller_ratings', '42501');
+select pg_temp.expect_error('select * from public.auth_attempts', '42501');
+select pg_temp.expect_error($q$select public.record_auth_attempt('x@temple.edu', 'send_code', 5, interval '1 hour')$q$, '42501');
 reset role;
 
 rollback;

@@ -2,6 +2,7 @@ import {
   CircleDollarSign,
   ClipboardList,
   House,
+  LogOut,
   Plus,
   PlusCircle,
   Store,
@@ -10,7 +11,9 @@ import {
 import Link from "next/link";
 import type { ReactNode } from "react";
 
+import { signOut } from "@/app/(auth)/login/actions";
 import { Button } from "@/components/ui/button";
+import { getCurrentUser } from "@/lib/auth/current-user";
 import { getWalletSnapshot } from "@/lib/placeholder-data";
 import { formatCents } from "@/lib/utils";
 
@@ -23,7 +26,7 @@ const navigation = [
 ] as const;
 
 export async function AppShell({ children }: Readonly<{ children: ReactNode }>) {
-  const wallet = await getWalletSnapshot();
+  const [user, wallet] = await Promise.all([getCurrentUser(), getWalletSnapshot()]);
 
   return (
     <div className="min-h-dvh bg-linear-to-br from-blue-950 via-slate-900 to-slate-950 text-slate-100">
@@ -33,7 +36,8 @@ export async function AppShell({ children }: Readonly<{ children: ReactNode }>) 
             OwlSwipe
           </Link>
 
-          <div className="flex items-center gap-2">
+          {user ? (
+          <div className="flex min-w-0 items-center gap-2">
             <Link
               aria-label={`Available balance ${formatCents(wallet.availableInCents)}`}
               className="flex items-center gap-2 rounded-full bg-white/10 px-3 py-1.5 text-sm font-semibold tabular-nums hover:bg-white/25"
@@ -52,15 +56,26 @@ export async function AppShell({ children }: Readonly<{ children: ReactNode }>) 
                 <span className="sr-only sm:not-sr-only">Add funds</span>
               </Link>
             </Button>
-            <Button
-              asChild
-              className="hidden text-white hover:bg-white/15 hover:text-white sm:inline-flex"
-              size="sm"
-              variant="ghost"
-            >
+            <span className="hidden max-w-48 truncate text-sm text-slate-400 lg:inline" title={user.email}>
+              {user.email}
+            </span>
+            <form action={signOut}>
+              <Button
+                className="text-white hover:bg-white/15 hover:text-white"
+                size="sm"
+                type="submit"
+                variant="ghost"
+              >
+                <LogOut aria-hidden="true" />
+                <span className="sr-only sm:not-sr-only">Log out</span>
+              </Button>
+            </form>
+          </div>
+          ) : (
+            <Button asChild className="bg-blue-200 text-blue-950 hover:bg-blue-100" size="sm">
               <Link href="/login">Sign in</Link>
             </Button>
-          </div>
+          )}
         </div>
       </header>
 
