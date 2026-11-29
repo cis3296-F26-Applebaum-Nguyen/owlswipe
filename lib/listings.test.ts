@@ -122,6 +122,12 @@ describe("validateListingDraft", () => {
     });
   });
 
+  it("only accepts restaurants shown on the marketplace", () => {
+    expect(validateListingDraft({ ...valid, restaurant: "halal-shack" }, now).success).toBe(true);
+    const hidden = validateListingDraft({ ...valid, restaurant: "honeygrow" }, now);
+    expect(!hidden.success && hidden.errors.restaurant).toBe("Choose a restaurant.");
+  });
+
   it("rejects days outside the next week", () => {
     const result = validateListingDraft({ ...valid, day: "2026-12-10" }, now);
     expect(result.success).toBe(false);

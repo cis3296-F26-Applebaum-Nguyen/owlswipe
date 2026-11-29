@@ -1,5 +1,6 @@
 import { CAMPUS_TIME_ZONE, type MarketplaceListing, swipeValueAt } from "@/lib/marketplace";
 import type { OrderRequest } from "@/lib/orders";
+import { getMarketplaceRestaurant } from "@/lib/restaurants";
 import type { WalletSnapshot } from "@/src/server/modules/wallet";
 
 // TODO: Replace with Supabase queries once the listings and wallet tables exist.
@@ -35,6 +36,8 @@ const sampleListings: [string, number, number, number, number, number][] = [
   ["twisted-taco", 2, 1100, 0, 17, 19],
   ["twisted-taco", 1, 700, 1, 14, 16],
   ["freshens", 2, 1000, 1, 8, 10],
+  ["halal-shack", 2, 1400, 0, 12, 15],
+  ["halal-shack", 1, 750, 1, 17, 19],
 ];
 
 const campusDay = new Intl.DateTimeFormat("en-CA", { timeZone: CAMPUS_TIME_ZONE });
@@ -61,7 +64,9 @@ function placeholderListings(now = new Date()): MarketplaceListing[] {
       availableFrom: campusTime(now, day, fromHour).toISOString(),
       availableUntil: campusTime(now, day, untilHour).toISOString(),
     }))
-    .filter((listing) => new Date(listing.availableUntil) > now);
+    .filter((listing) => new Date(listing.availableUntil) > now)
+    // Listings at restaurants hidden from the marketplace stay out of the browse pages, counts and checkout.
+    .filter((listing) => getMarketplaceRestaurant(listing.restaurantSlug) !== undefined);
 }
 
 export async function getAvailableListings(restaurantSlug?: string): Promise<MarketplaceListing[]> {

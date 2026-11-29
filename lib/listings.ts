@@ -13,7 +13,7 @@ import {
   SWIPE_VALUE_IN_CENTS,
   toTimeParam,
 } from "@/lib/marketplace";
-import { getRestaurant } from "@/lib/restaurants";
+import { getMarketplaceRestaurant } from "@/lib/restaurants";
 import { formatCents } from "@/lib/utils";
 
 // Rules for the sell page. The marketplace (lib/marketplace.ts) decides how buyers see
@@ -135,7 +135,7 @@ const requiredString = (message: string, check: (value: string) => boolean) =>
 
 // Shape checks only. Rules that depend on other fields or on the time are below.
 const draftSchema = z.object({
-  restaurant: requiredString("Choose a restaurant.", (slug) => getRestaurant(slug) !== undefined),
+  restaurant: requiredString("Choose a restaurant.", (slug) => getMarketplaceRestaurant(slug) !== undefined),
   swipes: z.enum(["1", "2"], "Choose 1 or 2 swipes."),
   day: z.iso.date("Choose a day."),
   from: requiredString("Choose when your window starts.", (value) => parseTimeParam(value) !== undefined),

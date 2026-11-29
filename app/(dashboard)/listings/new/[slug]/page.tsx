@@ -6,14 +6,14 @@ import { connection } from "next/server";
 
 import { NewListingForm } from "@/components/listings/new-listing-form";
 import { RestaurantLogo } from "@/components/marketplace/restaurant-logo";
-import { getRestaurant } from "@/lib/restaurants";
+import { getMarketplaceRestaurant } from "@/lib/restaurants";
 
 type Props = {
   params: Promise<{ slug: string }>;
 };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const restaurant = getRestaurant((await params).slug);
+  const restaurant = getMarketplaceRestaurant((await params).slug);
   return { title: restaurant ? `Sell a ${restaurant.name} swipe` : "Sell a swipe" };
 }
 
@@ -21,7 +21,7 @@ export default async function NewRestaurantListingPage({ params }: Props) {
   // The day and time options depend on the current time, so never serve a cached copy.
   await connection();
 
-  const restaurant = getRestaurant((await params).slug);
+  const restaurant = getMarketplaceRestaurant((await params).slug);
   if (!restaurant) notFound();
 
   return (
