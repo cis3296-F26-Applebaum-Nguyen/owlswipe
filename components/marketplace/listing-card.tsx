@@ -18,7 +18,14 @@ export const swipeStyles = {
   },
 } as const;
 
-export function ListingCard({ listing, now }: { listing: MarketplaceListing; now: Date }) {
+type ListingCardProps = {
+  listing: MarketplaceListing;
+  now: Date;
+  /** The sell page previews a listing without a Buy button. */
+  showBuyButton?: boolean;
+};
+
+export function ListingCard({ listing, now, showBuyButton = true }: ListingCardProps) {
   const style = swipeStyles[listing.swipeCount === 2 ? 2 : 1];
   const pickupWindow = formatPickupWindow(listing, now);
   const swipes = `${listing.swipeCount} meal ${listing.swipeCount === 1 ? "swipe" : "swipes"}`;
@@ -59,7 +66,7 @@ export function ListingCard({ listing, now }: { listing: MarketplaceListing; now
         </p>
       </div>
 
-      <BuyButton listing={listing} />
+      {showBuyButton ? <BuyButton listing={listing} /> : null}
     </li>
   );
 }
