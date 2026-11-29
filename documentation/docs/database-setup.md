@@ -31,7 +31,17 @@ environment.
    security enabled. Existing Auth users will also have profile rows.
 
 Run the initial migration **once per project**. Keep future schema changes in new,
-dated files under `supabase/migrations` and apply them in filename order. This
+dated files under `supabase/migrations` and apply them in filename order.
+
+### Marketplace listing model (November 29, 2026)
+
+`supabase/migrations/20261129000000_marketplace_listing_model.sql` changes listings
+and orders to match the marketplace and sell pages (see the tables below). Apply it
+the same way, **once**, after the initial migration. It only runs while `listings`
+and `orders` are still empty; otherwise it stops with
+`This migration expects empty listings and orders tables. Nothing was changed.`
+Check the **Table Editor** for a `swipe_count` column on `listings` first: if it's
+there, a teammate has already applied it. Then rerun the database checks below. This
 SQL Editor workflow does not automatically register files in the Supabase CLI's
 migration history; reconcile that history first if the team later adopts the CLI.
 
@@ -41,8 +51,8 @@ migration history; reconcile that history first if the team later adopts the CLI
 | --- | --- |
 | `auth.users` (managed by Supabase) | Login email, verification, and authentication information. |
 | `profiles` | One profile per Auth user, with a display name and creation time. A trigger creates it when an Auth account is added. |
-| `listings` | Seller, restaurant/location, available time, remaining quantity, price, and listing status. |
-| `orders` | Buyer, seller, listing, quantity, purchase details, total, and order status. |
+| `listings` | One bundle of 1 or 2 swipes, sold whole: seller, restaurant slug, swipe count, total price, the window when the seller can place the order (`available_from`/`available_until`), and listing status. |
+| `orders` | Buyer, seller, listing, the buyer's 15-minute pickup slot (`pickup_at`), what they want ordered, its budget, a snapshot of the bundle, order status, and a decline reason when the seller declines. |
 | `payments` | An account's payment history: amount, type, status, optional order, and optional provider reference. |
 | `seller_ratings` | One rating per completed order, with its buyer, seller, score from 1 to 5, and optional comment. |
 
@@ -54,10 +64,17 @@ All money amounts use integer cents (for example, `500` means $5.00). Timestamps
 use `timestamptz`. Column names use snake_case; the existing TypeScript service
 interfaces use camelCase, so service implementations should map between them.
 
-On order creation, a trigger copies the seller, location, available time, and
-unit price from the listing. The total is calculated from quantity and price.
-Those purchase details cannot be edited later, even if the listing changes.
-Status values match the existing listing and order interfaces.
+Restaurants are stored by the slugs in `lib/restaurants.ts` (for example
+`chick-fil-a`). A listing's window is at least 30 minutes long. Once a listing
+sells, set its status to `sold_out`; a listing can only have one order that isn't
+`declined` or `cancelled`, so a bundle can't be sold twice.
+
+On order creation, a trigger checks that the listing is still `available` and that
+the pickup slot fits inside its window, then copies the seller, restaurant, swipe
+count, and total price from the listing. Those purchase details, the pickup time,
+and the order text cannot be edited later, even if the listing changes. Order
+status is `payment_pending`, `awaiting_seller`, `confirmed` (accepted), `declined`
+(requires a `decline_reason`), `completed`, `cancelled`, or `reported`.
 
 Payment amounts are positive; `deposit`, `purchase`, `sale`, `refund`, and
 `cash_out` identify the transaction type. Status is `pending`, `succeeded`, or
@@ -77,7 +94,7 @@ Row level security is enabled on every OwlSwipe table, with explicit grants:
 | Caller | Allowed access |
 | --- | --- |
 | Signed out (`anon`) | No access to OwlSwipe tables. |
-| Signed in (`authenticated`) | Read and edit their own profile's display name; browse future, available listings with remaining stock; read all their own listings; read orders where they are buyer or seller; read only their own payment history. |
+| Signed in (`authenticated`) | Read and edit their own profile's display name; browse available listings whose window hasn't ended; read all their own listings; read orders where they are buyer or seller; read only their own payment history. |
 | Rating author | Insert or edit a rating only for their own completed purchase. The order, buyer, and seller cannot be edited. |
 | Any signed-in user | Read seller ratings, including their associated account and order IDs. This does not grant access to private order or payment details. |
 | Trusted backend (`service_role`) | Write listings, orders, and payment records after validating the request. This role bypasses row level security. |
@@ -101,9 +118,13 @@ values from the same Supabase project. Keep `SUPABASE_SERVICE_ROLE_KEY` server-o
 The existing application also expects the Stripe test-mode variables described in
 the README. Never commit `.env.local` or database credentials.
 
-The existing Supabase client can query the new tables. For example, the orders
-service can query `orders`, ordered by `created_at`; its user's session restricts
-the result to their purchases and sales. Always handle the returned `error`.
+The app reads listings in `lib/data/listings.ts` with the signed-in user's own
+session (`lib/supabase/server.ts`), so row level security decides what they see;
+signed-out visitors get no listings. Creating a listing uses the admin client in
+`lib/supabase/admin.ts`, which needs `SUPABASE_SERVICE_ROLE_KEY` (the project's
+secret key, from **Project Settings → API Keys**). It bypasses row level security,
+so the server action checks the signed-in user first and always uses their id as
+the seller. Always handle the returned `error`.
 
 ## Verify the database
 
@@ -116,9 +137,9 @@ access rules, and rolls everything back. A successful run ends with:
 Database checks passed; test data rolled back.
 ```
 
-The checks cover profile creation, order snapshots and totals, invalid values,
-private records, hidden unavailable listings, blocked client writes, and rating
-ownership/completion/uniqueness. If a check fails, run `ROLLBACK;` before retrying.
+The checks cover profile creation, order snapshots, one sale per bundle, pickup
+slots inside the window, decline reasons, invalid values, private records, hidden
+unavailable listings, blocked client writes, and rating ownership/completion/uniqueness. If a check fails, run `ROLLBACK;` before retrying.
 The script is for development, not a production project with custom signup triggers.
 
 Alternatively, with `psql` installed and a development connection configured:
@@ -131,11 +152,12 @@ In PowerShell, use `$env:DATABASE_URL` instead of `"$DATABASE_URL"`.
 
 ## Scope of this setup
 
-This adds database storage and access rules. The current pages and service
-interfaces still need their feature implementations. In particular, it does not
-process Stripe payments, calculate wallet balances, reserve inventory, release
-seller funds, or implement refunds. A future reservation operation must decrement
-inventory and insert the order in one transaction to prevent overselling. Payment
+The marketplace, listing pages, checkout lookup, and sell page use the database.
+Orders, the wallet, and the Orders page still use sample data, and nothing processes
+Stripe payments, calculates wallet balances, releases seller funds, or implements
+refunds yet. A future reservation operation must insert the order and mark the
+listing `sold_out` in one transaction; the one-active-order index already stops a
+bundle from being sold twice. Payment
 confirmation and wallet updates must also be transactional and safe to retry.
 
 ## References

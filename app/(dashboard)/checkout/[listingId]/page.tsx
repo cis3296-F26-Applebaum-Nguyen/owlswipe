@@ -13,7 +13,8 @@ import {
   orderBudget,
   parseOrderDetails,
 } from "@/lib/marketplace";
-import { getListing, getWalletSnapshot } from "@/lib/placeholder-data";
+import { getListing } from "@/lib/data/listings";
+import { getWalletSnapshot } from "@/lib/placeholder-data";
 import { getRestaurant } from "@/lib/restaurants";
 import { cn, formatCents } from "@/lib/utils";
 

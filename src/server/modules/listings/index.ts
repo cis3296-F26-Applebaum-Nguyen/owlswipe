@@ -1,18 +1,20 @@
 export type ListingStatus = "available" | "sold_out" | "cancelled" | "expired";
 
+/** One bundle of 1–2 swipes, sold whole. Matches the listings table (see supabase/migrations). */
 export type ListingSummary = {
   id: string;
   sellerId: string;
-  location: string;
-  availableAt: string;
-  quantityAvailable: number;
-  priceInCents: number;
+  restaurantSlug: string;
+  swipeCount: number;
+  totalPriceInCents: number;
+  availableFrom: string;
+  availableUntil: string;
   status: ListingStatus;
 };
 
 export type CreateListingInput = Pick<
   ListingSummary,
-  "location" | "availableAt" | "quantityAvailable" | "priceInCents"
+  "restaurantSlug" | "swipeCount" | "totalPriceInCents" | "availableFrom" | "availableUntil"
 >;
 
 export interface ListingsService {

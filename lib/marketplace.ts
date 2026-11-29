@@ -236,3 +236,49 @@ export function parseOrderDetails(value: string | undefined) {
   const text = value?.trim();
   return text && text.length <= ORDER_DETAILS_MAX_LENGTH ? text : undefined;
 }
+
+/** A row from the listings table, as the marketplace reads it. */
+export type ListingRow = {
+  id: string;
+  restaurant_slug: string;
+  swipe_count: number;
+  total_price_in_cents: number;
+  available_from: string;
+  available_until: string;
+};
+
+/** Columns to select for a ListingRow. */
+export const LISTING_ROW_COLUMNS =
+  "id, restaurant_slug, swipe_count, total_price_in_cents, available_from, available_until";
+
+/** Database snake_case → the camelCase listing the UI uses. Timestamps are normalized to ISO strings. */
+export function listingFromRow(row: ListingRow): MarketplaceListing {
+  return {
+    id: row.id,
+    restaurantSlug: row.restaurant_slug,
+    swipeCount: row.swipe_count,
+    totalPriceInCents: row.total_price_in_cents,
+    availableFrom: new Date(row.available_from).toISOString(),
+    availableUntil: new Date(row.available_until).toISOString(),
+  };
+}
+
+export type MarketplaceStats = {
+  activeListings: number;
+  swipesForSale: number;
+  lowestPerSwipeInCents: number | null;
+  averagePerSwipeInCents: number | null;
+};
+
+export function marketplaceStats(listings: MarketplaceListing[]): MarketplaceStats {
+  const swipes = listings.reduce((total, listing) => total + listing.swipeCount, 0);
+  const totalPrice = listings.reduce((total, listing) => total + listing.totalPriceInCents, 0);
+  const perSwipe = listings.map((listing) => listing.totalPriceInCents / listing.swipeCount);
+
+  return {
+    activeListings: listings.length,
+    swipesForSale: swipes,
+    lowestPerSwipeInCents: perSwipe.length ? Math.round(Math.min(...perSwipe)) : null,
+    averagePerSwipeInCents: swipes ? Math.round(totalPrice / swipes) : null,
+  };
+}

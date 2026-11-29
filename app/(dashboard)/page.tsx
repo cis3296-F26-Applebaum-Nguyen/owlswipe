@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 
 import { HomeDashboard } from "@/components/home-dashboard";
-import { getMarketplaceStats, getWalletSnapshot } from "@/lib/placeholder-data";
+import { getMarketplaceStats } from "@/lib/data/listings";
+import { getWalletSnapshot } from "@/lib/placeholder-data";
 
 export const metadata: Metadata = {
   title: "Home",
