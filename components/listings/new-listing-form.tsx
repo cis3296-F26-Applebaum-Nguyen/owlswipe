@@ -39,16 +39,16 @@ type Props = {
 };
 
 const selectClass =
-  "h-10 w-full rounded-lg border border-white/15 bg-slate-900 px-3 text-slate-100 outline-none focus-visible:ring-2 focus-visible:ring-blue-400";
+  "h-10 w-full rounded-lg border border-input bg-card px-3 text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
 const initialState: CreateListingState = { status: "idle" };
 
 function Section({ step, title, children }: { step: number; title: string; children: ReactNode }) {
   return (
-    <fieldset className="space-y-3 rounded-xl bg-white/5 p-4 ring-1 ring-white/10 sm:p-5">
+    <fieldset className="space-y-3 rounded-xl bg-card p-4 ring-1 ring-border sm:p-5">
       <legend className="sr-only">{title}</legend>
       <h2 aria-hidden="true" className="flex items-center gap-2 font-semibold">
-        <span className="grid size-6 place-items-center rounded-full bg-blue-500/20 text-xs text-blue-200">{step}</span>
+        <span className="grid size-6 place-items-center rounded-full bg-primary/20 text-xs text-primary">{step}</span>
         {title}
       </h2>
       {children}
@@ -100,7 +100,7 @@ export function NewListingForm({ restaurant, now: renderedAt }: Props) {
 
   if (state.status === "success") {
     return (
-      <div className="space-y-4 rounded-xl bg-emerald-500/10 p-5 ring-1 ring-emerald-400/30">
+      <div className="space-y-4 rounded-xl bg-emerald-500/10 p-5 ring-1 ring-emerald-200 dark:ring-emerald-400/30">
         <p className="flex items-center gap-2 text-lg font-semibold">
           <CircleCheck aria-hidden="true" className="size-5 text-emerald-300" />
           Your listing is live
@@ -108,16 +108,16 @@ export function NewListingForm({ restaurant, now: renderedAt }: Props) {
         <ul>
           <ListingCard listing={state.listing} now={now} showBuyButton={false} />
         </ul>
-        <p className="text-sm text-slate-300">
+        <p className="text-sm text-foreground">
           Students can see it on the marketplace now.
         </p>
         <div className="flex flex-wrap gap-2">
-          <Button asChild className="bg-blue-600 text-white hover:bg-blue-500">
+          <Button asChild >
             <Link href="/listings/new">Sell another swipe</Link>
           </Button>
           <Button
             asChild
-            className="border-white/20 bg-transparent text-slate-100 hover:bg-white/10 hover:text-white"
+            className="bg-transparent"
             variant="outline"
           >
             <Link href={`/marketplace/${restaurant.slug}`}>See {restaurant.name} listings</Link>
@@ -133,7 +133,7 @@ export function NewListingForm({ restaurant, now: renderedAt }: Props) {
 
       <div className="space-y-4">
         <Section step={1} title="When can you place the order?">
-          <p className="text-sm text-slate-400">
+          <p className="text-sm text-muted-foreground">
             Buyers pick a 15-minute pickup slot inside your window, at least {PICKUP_LEAD_MINUTES} minutes ahead. Be
             ready to order on GrubHub any time in it.
           </p>
@@ -142,10 +142,10 @@ export function NewListingForm({ restaurant, now: renderedAt }: Props) {
             {days.map((option) => (
               <label
                 className={cn(
-                  "cursor-pointer rounded-lg px-3 py-2 text-sm ring-1 transition-colors has-focus-visible:ring-2 has-focus-visible:ring-blue-400",
+                  "cursor-pointer rounded-lg px-3 py-2 text-sm ring-1 transition-colors has-focus-visible:ring-2 has-focus-visible:ring-ring",
                   option.value === day
-                    ? "bg-blue-600 font-semibold text-white ring-blue-400"
-                    : "bg-white/5 text-slate-200 ring-white/10 hover:bg-white/10",
+                    ? "bg-primary font-semibold text-primary-foreground ring-primary"
+                    : "bg-card text-foreground ring-border hover:bg-muted",
                 )}
                 key={option.value}
               >
@@ -165,7 +165,7 @@ export function NewListingForm({ restaurant, now: renderedAt }: Props) {
 
           <div className="grid grid-cols-2 gap-3">
             <label className="grid gap-1.5 text-sm">
-              <span className="font-medium text-slate-300">From</span>
+              <span className="font-medium text-foreground">From</span>
               <select
                 className={selectClass}
                 name="from"
@@ -180,7 +180,7 @@ export function NewListingForm({ restaurant, now: renderedAt }: Props) {
               </select>
             </label>
             <label className="grid gap-1.5 text-sm">
-              <span className="font-medium text-slate-300">Until</span>
+              <span className="font-medium text-foreground">Until</span>
               <select
                 className={selectClass}
                 name="until"
@@ -198,8 +198,8 @@ export function NewListingForm({ restaurant, now: renderedAt }: Props) {
           <FieldError>{serverErrors.from ?? serverErrors.until}</FieldError>
 
           {from < BREAKFAST_END ? (
-            <p className="flex gap-2 text-xs text-slate-400">
-              <Sunrise aria-hidden="true" className="size-4 shrink-0 text-amber-300" />
+            <p className="flex gap-2 text-xs text-muted-foreground">
+              <Sunrise aria-hidden="true" className="size-4 shrink-0 text-gold-ink" />
               Before 11 AM a swipe only covers {formatCents(BREAKFAST_SWIPE_VALUE_IN_CENTS)}, so breakfast buyers get a
               smaller order budget.
             </p>
@@ -213,8 +213,8 @@ export function NewListingForm({ restaurant, now: renderedAt }: Props) {
               return (
                 <label
                   className={cn(
-                    "flex cursor-pointer items-center gap-3 rounded-lg p-3 ring-1 transition-colors has-focus-visible:ring-2 has-focus-visible:ring-blue-400",
-                    checked ? cn(swipeStyles[count].badge, "ring-2") : "bg-white/5 text-slate-300 ring-white/10 hover:bg-white/10",
+                    "flex cursor-pointer items-center gap-3 rounded-lg p-3 ring-1 transition-colors has-focus-visible:ring-2 has-focus-visible:ring-ring",
+                    checked ? cn(swipeStyles[count].badge, "ring-2") : "bg-card text-foreground ring-border hover:bg-muted",
                   )}
                   key={count}
                 >
@@ -240,29 +240,29 @@ export function NewListingForm({ restaurant, now: renderedAt }: Props) {
             })}
           </div>
           <FieldError>{serverErrors.swipes}</FieldError>
-          <p className="text-xs text-slate-400">
+          <p className="text-xs text-muted-foreground">
             Temple allows up to two swipes in one order. A double is bought as one bundle, so the buyer gets both.
           </p>
         </Section>
 
         <Section step={3} title="Set your price">
           <div className="grid gap-1.5 text-sm">
-            <label className="font-medium text-slate-300" htmlFor={priceId}>
+            <label className="font-medium text-foreground" htmlFor={priceId}>
               Total price for the bundle
             </label>
             <div
               className={cn(
-                "flex h-10 items-center rounded-lg border bg-slate-900 px-3 focus-within:ring-2 focus-within:ring-blue-400",
-                priceError ? "border-rose-400/60" : "border-white/15",
+                "flex h-10 items-center rounded-lg border bg-card px-3 focus-within:ring-2 focus-within:ring-primary",
+                priceError ? "border-rose-400/60" : "border-input",
               )}
             >
-              <span aria-hidden="true" className="text-slate-400">
+              <span aria-hidden="true" className="text-muted-foreground">
                 $
               </span>
               <input
                 aria-invalid={priceError ? true : undefined}
                 autoComplete="off"
-                className="h-full w-full bg-transparent pl-1 text-slate-100 tabular-nums outline-none placeholder:text-slate-500"
+                className="h-full w-full bg-transparent pl-1 text-foreground tabular-nums outline-none placeholder:text-muted-foreground/70"
                 id={priceId}
                 inputMode="decimal"
                 name="price"
@@ -273,21 +273,21 @@ export function NewListingForm({ restaurant, now: renderedAt }: Props) {
             </div>
           </div>
           <FieldError>{priceError ?? serverErrors.price}</FieldError>
-          <p className="text-xs text-slate-400">
+          <p className="text-xs text-muted-foreground">
             Up to {formatCents(maxPriceInCents(swipeCount))} for {swipeCount === 1 ? "one swipe" : "two swipes"}. Buyers
             see the cheapest listings first, so a lower price sells faster.
           </p>
         </Section>
       </div>
 
-      <aside className="space-y-4 rounded-xl bg-white/5 p-5 ring-1 ring-white/10 lg:sticky lg:top-6">
+      <aside className="space-y-4 rounded-xl bg-card p-5 ring-1 ring-border lg:sticky lg:top-6">
         <h2 className="font-semibold">What buyers will see</h2>
         {priceInCents !== undefined && !priceError ? (
           <ul>
             <ListingCard listing={preview} now={now} showBuyButton={false} />
           </ul>
         ) : (
-          <div className={cn("rounded-xl p-4 text-sm text-slate-400 ring-1", style.card)}>
+          <div className={cn("rounded-xl p-4 text-sm text-muted-foreground ring-1", style.card)}>
             <p className="flex items-center gap-1.5">
               <Clock aria-hidden="true" className="size-3.5 shrink-0" />
               {formatPickupWindow(preview, now)}
@@ -299,13 +299,13 @@ export function NewListingForm({ restaurant, now: renderedAt }: Props) {
         <FieldError>{serverErrors.restaurant}</FieldError>
         <FieldError>{state.status === "error" ? state.message : undefined}</FieldError>
         <Button
-          className="h-12 w-full bg-blue-600 text-base font-semibold text-white hover:bg-blue-500"
+          className="h-12 w-full bg-primary text-base font-semibold text-foreground hover:bg-primary"
           disabled={!canSubmit}
           type="submit"
         >
           {pending ? "Posting…" : "Post listing"}
         </Button>
-        <p className="text-xs text-slate-500">
+        <p className="text-xs text-muted-foreground">
           You&apos;re paid once the buyer confirms pickup. You can remove the listing any time before it sells.
         </p>
       </aside>

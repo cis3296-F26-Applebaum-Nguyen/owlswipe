@@ -19,8 +19,8 @@ export default async function MarketplacePage() {
   return (
     <div className="space-y-6">
       <div className="space-y-2">
-        <h1 className="text-3xl font-bold tracking-tight">Marketplace</h1>
-        <p className="text-slate-400">Pick a restaurant to see the meal swipes students are selling.</p>
+        <h1 className="text-4xl font-extrabold tracking-[-0.035em]">Marketplace</h1>
+        <p className="text-muted-foreground">Pick a restaurant to see the meal swipes students are selling.</p>
       </div>
 
       {userId ? null : (
@@ -35,7 +35,7 @@ export default async function MarketplacePage() {
             <li className="min-w-0" key={restaurant.slug}>
               <Link
                 className={cn(
-                  "flex items-center gap-4 rounded-xl bg-white/5 p-3 ring-1 ring-white/10 transition-colors hover:bg-white/10",
+                  "flex items-center gap-4 rounded-xl bg-card p-3 ring-1 ring-border transition-colors hover:bg-muted",
                   count === 0 && "opacity-60",
                 )}
                 href={`/marketplace/${restaurant.slug}`}
@@ -44,19 +44,19 @@ export default async function MarketplacePage() {
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-semibold">{restaurant.name}</p>
                   {restaurant.location ? (
-                    <p className="truncate text-sm text-slate-400">{restaurant.location}</p>
+                    <p className="truncate text-sm text-muted-foreground">{restaurant.location}</p>
                   ) : null}
                 </div>
                 <span
                   className={cn(
                     "flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-sm font-semibold tabular-nums",
-                    count > 0 ? "bg-blue-500/20 text-blue-200" : "bg-white/5 text-slate-400",
+                    count > 0 ? "bg-primary/10 text-primary" : "bg-card text-muted-foreground",
                   )}
                 >
                   <ReceiptText aria-hidden="true" className="size-3.5" />
                   {count} {count === 1 ? "listing" : "listings"}
                 </span>
-                <ChevronRight aria-hidden="true" className="size-4 shrink-0 text-slate-500" />
+                <ChevronRight aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
               </Link>
             </li>
           );

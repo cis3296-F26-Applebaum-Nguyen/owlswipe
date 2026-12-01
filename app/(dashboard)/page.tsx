@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 
 import { HomeDashboard } from "@/components/home-dashboard";
-import { getMarketplaceStats } from "@/lib/data/listings";
+import { getCurrentUserId } from "@/lib/auth/current-user";
+import { getAvailableListings } from "@/lib/data/listings";
 import { getWalletSnapshot } from "@/lib/placeholder-data";
 
 export const metadata: Metadata = {
@@ -9,7 +10,11 @@ export const metadata: Metadata = {
 };
 
 export default async function HomePage() {
-  const [stats, wallet] = await Promise.all([getMarketplaceStats(), getWalletSnapshot()]);
+  const [listings, wallet, userId] = await Promise.all([
+    getAvailableListings(),
+    getWalletSnapshot(),
+    getCurrentUserId(),
+  ]);
 
-  return <HomeDashboard stats={stats} wallet={wallet} />;
+  return <HomeDashboard listings={listings} now={new Date()} signedIn={Boolean(userId)} wallet={wallet} />;
 }

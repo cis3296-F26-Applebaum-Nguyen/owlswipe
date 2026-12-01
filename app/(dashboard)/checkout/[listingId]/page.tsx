@@ -41,80 +41,80 @@ export default async function CheckoutPage({ params, searchParams }: Props) {
 
   return (
     <div className="space-y-6">
-      <Link className="inline-flex items-center gap-1.5 text-sm text-slate-400 hover:text-white" href={backHref}>
+      <Link className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground" href={backHref}>
         <ArrowLeft aria-hidden="true" className="size-4" />
         Back to {restaurant.name}
       </Link>
 
-      <h1 className="text-3xl font-bold tracking-tight">Checkout</h1>
+      <h1 className="text-4xl font-extrabold tracking-[-0.035em]">Checkout</h1>
 
       {!slot || !order ? (
-        <div className="rounded-xl border border-dashed border-white/15 p-8 text-center">
+        <div className="rounded-xl border border-dashed border-input p-8 text-center">
           <p className="font-medium">
             {!slot ? "That pickup time isn't available anymore." : "Tell the seller what you want to order."}
           </p>
-          <p className="mt-1 text-sm text-slate-400">
+          <p className="mt-1 text-sm text-muted-foreground">
             {!slot ? "Slots need to be at least 30 minutes away." : "Click Buy again and fill in your order."}
           </p>
-          <Link className="mt-3 inline-block text-sm text-blue-300 hover:text-blue-200" href={backHref}>
+          <Link className="mt-3 inline-block text-sm font-semibold text-primary hover:underline" href={backHref}>
             Choose another time
           </Link>
         </div>
       ) : (
         <div className="grid items-start gap-6 lg:grid-cols-[1fr_22rem]">
           {/* Summary comes first on phones; on desktop it moves to the right column. */}
-          <aside className="space-y-4 rounded-xl bg-white/5 p-5 ring-1 ring-white/10 lg:sticky lg:top-6 lg:order-last">
+          <aside className="space-y-4 rounded-xl bg-card p-5 ring-1 ring-border lg:sticky lg:top-6 lg:order-last">
             <h2 className="font-semibold">Order summary</h2>
 
             <div className="flex items-center gap-3">
               <RestaurantLogo className="size-11" restaurant={restaurant} />
               <div className="min-w-0">
                 <p className="font-medium">{restaurant.name}</p>
-                {restaurant.location ? <p className="text-xs text-slate-400">{restaurant.location}</p> : null}
+                {restaurant.location ? <p className="text-xs text-muted-foreground">{restaurant.location}</p> : null}
               </div>
             </div>
 
             <dl className="space-y-3 text-sm">
               <div className="flex justify-between gap-4">
-                <dt className="text-slate-400">Bundle</dt>
+                <dt className="text-muted-foreground">Bundle</dt>
                 <dd className={cn("font-medium", style.accent)}>
                   {listing.swipeCount} meal {listing.swipeCount === 1 ? "swipe" : "swipes"}
                 </dd>
               </div>
               <div className="flex justify-between gap-4">
-                <dt className="text-slate-400">Pickup</dt>
+                <dt className="text-muted-foreground">Pickup</dt>
                 <dd className="text-right">
                   <span className="font-medium">{formatPickupSlot(slot, now)}</span>
-                  <Link className="ml-2 text-xs text-blue-300 hover:text-blue-200" href={backHref}>
+                  <Link className="ml-2 text-xs font-semibold text-primary hover:underline" href={backHref}>
                     Change
                   </Link>
                 </dd>
               </div>
               <div className="space-y-1">
-                <dt className="flex justify-between gap-4 text-slate-400">
+                <dt className="flex justify-between gap-4 text-muted-foreground">
                   Your order
-                  <Link className="text-xs text-blue-300 hover:text-blue-200" href={backHref}>
+                  <Link className="text-xs font-semibold text-primary hover:underline" href={backHref}>
                     Change
                   </Link>
                 </dt>
-                <dd className="whitespace-pre-wrap break-words rounded-md bg-black/20 p-2.5 text-slate-100">{order}</dd>
-                <dd className="text-xs text-slate-400">
+                <dd className="whitespace-pre-wrap break-words rounded-md bg-muted p-2.5 text-foreground">{order}</dd>
+                <dd className="text-xs text-muted-foreground">
                   Budget: up to {formatCents(orderBudget(listing, slot).totalInCents)}
                   {orderBudget(listing, slot).breakfast ? " (breakfast swipe value)" : ""}
                 </dd>
               </div>
               <div className="flex justify-between gap-4">
-                <dt className="text-slate-400">Seller window</dt>
-                <dd className="text-right text-slate-300">{formatPickupWindow(listing, now)}</dd>
+                <dt className="text-muted-foreground">Seller window</dt>
+                <dd className="text-right text-foreground">{formatPickupWindow(listing, now)}</dd>
               </div>
-              <div className="flex justify-between gap-4 border-t border-white/10 pt-3 text-base">
+              <div className="flex justify-between gap-4 border-t border-border pt-3 text-base">
                 <dt className="font-semibold">Total</dt>
                 <dd className="text-2xl font-extrabold tabular-nums">{formatCents(listing.totalPriceInCents)}</dd>
               </div>
             </dl>
 
-            <div className="space-y-2 rounded-lg bg-black/20 p-3 text-xs text-slate-300">
-              <p className="flex items-center gap-1.5 font-medium text-white">
+            <div className="space-y-2 rounded-lg bg-muted p-3 text-xs text-foreground">
+              <p className="flex items-center gap-1.5 font-medium text-foreground">
                 <ShieldCheck aria-hidden="true" className="size-4 text-emerald-300" />
                 Payment held until pickup
               </p>

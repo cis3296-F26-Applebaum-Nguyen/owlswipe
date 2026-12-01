@@ -58,13 +58,13 @@ export function BuyButton({ listing }: { listing: MarketplaceListing }) {
 
   return (
     <>
-      <Button className="shrink-0 bg-blue-600 text-white hover:bg-blue-500" onClick={open} size="sm">
+      <Button className="shrink-0 " onClick={open} size="sm">
         Buy
       </Button>
 
       <dialog
         aria-labelledby={`pickup-title-${listing.id}`}
-        className="m-auto max-h-[calc(100dvh-2rem)] w-[min(30rem,calc(100%-2rem))] overflow-y-auto rounded-xl bg-slate-900 p-0 text-slate-100 shadow-2xl ring-1 ring-white/10 backdrop:bg-black/70"
+        className="m-auto max-h-[calc(100dvh-2rem)] w-[min(30rem,calc(100%-2rem))] overflow-y-auto rounded-xl bg-card p-0 text-foreground shadow-xl ring-1 ring-border backdrop:bg-foreground/40"
         // Clicking the backdrop (the dialog element itself) closes it.
         onClick={(event) => event.target === event.currentTarget && close()}
         ref={dialogRef}
@@ -78,7 +78,7 @@ export function BuyButton({ listing }: { listing: MarketplaceListing }) {
             </div>
             <button
               aria-label="Close"
-              className="rounded-md p-1 text-slate-400 hover:bg-white/10 hover:text-white"
+              className="rounded-md p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
               onClick={close}
               type="button"
             >
@@ -86,14 +86,14 @@ export function BuyButton({ listing }: { listing: MarketplaceListing }) {
             </button>
           </div>
 
-          <p className="flex gap-2 rounded-lg bg-white/5 p-3 text-xs text-slate-300">
-            <Clock aria-hidden="true" className="size-4 shrink-0 text-blue-300" />
+          <p className="flex gap-2 rounded-lg bg-card p-3 text-xs text-foreground">
+            <Clock aria-hidden="true" className="size-4 shrink-0 text-primary" />
             Pick a {PICKUP_SLOT_MINUTES}-minute slot at least {PICKUP_LEAD_MINUTES} minutes from now, so the
             restaurant has time to make your food.
           </p>
 
           {slots.length === 0 ? (
-            <p className="rounded-lg border border-dashed border-white/15 p-6 text-center text-sm text-slate-300">
+            <p className="rounded-lg border border-dashed border-input p-6 text-center text-sm text-foreground">
               No pickup times left for this listing. The seller&apos;s window ends too soon.
             </p>
           ) : (
@@ -108,8 +108,8 @@ export function BuyButton({ listing }: { listing: MarketplaceListing }) {
                       className={cn(
                         "cursor-pointer rounded-lg px-2 py-2 text-center text-sm tabular-nums ring-1 transition-colors",
                         checked
-                          ? "bg-blue-600 font-semibold text-white ring-blue-400"
-                          : "bg-white/5 text-slate-200 ring-white/10 hover:bg-white/10",
+                          ? "bg-primary font-semibold text-primary-foreground ring-primary"
+                          : "bg-card text-foreground ring-border hover:bg-muted",
                       )}
                       key={value}
                     >
@@ -135,16 +135,16 @@ export function BuyButton({ listing }: { listing: MarketplaceListing }) {
                 What do you want?
               </label>
               <textarea
-                className="block min-h-24 w-full resize-y rounded-lg bg-slate-950/60 p-3 text-sm text-white ring-1 ring-white/15 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-400"
+                className="block min-h-24 w-full resize-y rounded-lg bg-card p-3 text-sm ring-1 ring-input placeholder:text-muted-foreground/70 focus:outline-none focus:ring-2 focus:ring-ring"
                 id={`order-${listing.id}`}
                 maxLength={ORDER_DETAILS_MAX_LENGTH}
                 onChange={(event) => setOrder(event.target.value)}
                 placeholder="Use exact item names from the menu, e.g. Spicy Chicken Sandwich Meal, medium waffle fries, lemonade, no pickles"
                 value={order}
               />
-              <p className="flex justify-between gap-3 text-xs text-slate-400">
+              <p className="flex justify-between gap-3 text-xs text-muted-foreground">
                 <span>
-                  Keep it under <span className="font-semibold text-white">{formatCents(budget.totalInCents)}</span> (
+                  Keep it under <span className="font-semibold text-foreground">{formatCents(budget.totalInCents)}</span> (
                   {swipes}
                   {budget.breakfast ? " at breakfast prices" : ""}). The seller checks the price and can decline if it
                   doesn&apos;t fit.
@@ -156,18 +156,18 @@ export function BuyButton({ listing }: { listing: MarketplaceListing }) {
             </div>
           ) : null}
 
-          <div className="flex items-center justify-between gap-3 border-t border-white/10 pt-4">
-            <p className="text-sm text-slate-400">
+          <div className="flex items-center justify-between gap-3 border-t border-border pt-4">
+            <p className="text-sm text-muted-foreground">
               {selectedSlot ? (
                 <>
-                  Pickup <span className="font-medium text-white">{formatPickupSlot(selectedSlot, now)}</span>
+                  Pickup <span className="font-medium text-foreground">{formatPickupSlot(selectedSlot, now)}</span>
                 </>
               ) : (
                 "No time selected"
               )}
             </p>
             <Button
-              className="bg-blue-600 text-white hover:bg-blue-500"
+              
               disabled={!canContinue}
               onClick={goToCheckout}
             >
