@@ -40,7 +40,7 @@ export default async function RestaurantListingsPage({ params, searchParams }: P
 
   return (
     <div className="space-y-6">
-      <Link className="inline-flex items-center gap-1.5 text-sm text-slate-400 hover:text-white" href="/marketplace">
+      <Link className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground" href="/marketplace">
         <ArrowLeft aria-hidden="true" className="size-4" />
         All restaurants
       </Link>
@@ -48,12 +48,12 @@ export default async function RestaurantListingsPage({ params, searchParams }: P
       <div className="flex items-center gap-4">
         <RestaurantLogo className="size-14" restaurant={restaurant} />
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">{restaurant.name}</h1>
-          {restaurant.location ? <p className="text-slate-400">{restaurant.location}</p> : null}
+          <h1 className="text-4xl font-extrabold tracking-[-0.035em]">{restaurant.name}</h1>
+          {restaurant.location ? <p className="text-muted-foreground">{restaurant.location}</p> : null}
         </div>
       </div>
 
-      <p className="text-sm text-slate-400">
+      <p className="text-sm text-muted-foreground">
         Each meal swipe is worth {formatCents(SWIPE_VALUE_IN_CENTS)} toward any food here (
         {formatCents(BREAKFAST_SWIPE_VALUE_IN_CENTS)} before 11 AM). Up to {MAX_SWIPES_PER_LISTING} swipes can be
         stacked in one order, and listings are sold as a bundle.
@@ -67,15 +67,15 @@ export default async function RestaurantListingsPage({ params, searchParams }: P
         <ListingFilters />
       </Suspense>
 
-      <p aria-live="polite" className="text-sm text-slate-400">
+      <p aria-live="polite" className="text-sm text-muted-foreground">
         {listings.length} of {allListings.length} {allListings.length === 1 ? "listing" : "listings"}
       </p>
 
       {listings.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-white/15 p-8 text-center">
+        <div className="rounded-xl border border-dashed border-input p-8 text-center">
           <p className="font-medium">No swipes match these filters.</p>
           <Link
-            className="mt-2 inline-block text-sm text-blue-300 hover:text-blue-200"
+            className="mt-2 inline-block text-sm font-semibold text-primary hover:underline"
             href={`/marketplace/${restaurant.slug}`}
           >
             Clear filters

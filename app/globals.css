@@ -1,9 +1,11 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 
-@custom-variant dark (&:is(.dark *));
+/* Dark mode follows the visitor's system setting. */
+@custom-variant dark (@media (prefers-color-scheme: dark));
 
 @theme inline {
+  --font-sans: var(--font-bricolage), ui-sans-serif, system-ui, sans-serif;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -20,30 +22,63 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
+  --color-gold: var(--gold);
+  --color-gold-ink: var(--gold-ink);
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
 }
 
+/*
+ * Every color comes from the OwlSwipe logo: Ink #2B0A10, Cherry #9D2235, Gold #F2B134.
+ * Light mode sits on plain white; dark mode on a dark gray with a faint cherry warmth.
+ * Cherry is the only action color. Gold only marks money you've earned.
+ */
 :root {
-  --radius: 0.75rem;
-  --background: oklch(0.985 0.004 95);
-  --foreground: oklch(0.2 0.02 20);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.2 0.02 20);
-  --primary: oklch(0.39 0.15 22);
-  --primary-foreground: oklch(0.98 0.01 95);
-  --secondary: oklch(0.94 0.02 80);
-  --secondary-foreground: oklch(0.28 0.04 25);
-  --muted: oklch(0.95 0.01 80);
-  --muted-foreground: oklch(0.5 0.03 30);
-  --accent: oklch(0.92 0.04 80);
-  --accent-foreground: oklch(0.28 0.04 25);
-  --destructive: oklch(0.58 0.23 27);
-  --border: oklch(0.88 0.02 75);
-  --input: oklch(0.88 0.02 75);
-  --ring: oklch(0.5 0.15 22);
+  --radius: 0.625rem;
+  --background: #ffffff;
+  --foreground: #2b0a10;
+  --card: #ffffff;
+  --card-foreground: #2b0a10;
+  --primary: #9d2235;
+  --primary-foreground: #ffffff;
+  --secondary: #f6f1f2;
+  --secondary-foreground: #2b0a10;
+  --muted: #f6f1f2;
+  --muted-foreground: #6e5a5e;
+  --accent: #f6f1f2;
+  --accent-foreground: #2b0a10;
+  --destructive: #b42318;
+  --border: #ece3e5;
+  --input: #dccdd0;
+  --ring: #9d2235;
+  --gold: #f2b134;
+  --gold-ink: #8a5a00;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #1c1a1b;
+    --foreground: #f4eef0;
+    --card: #252223;
+    --card-foreground: #f4eef0;
+    /* Cherry is lifted a step so links and buttons stay readable on gray. */
+    --primary: #d9485f;
+    --primary-foreground: #ffffff;
+    --secondary: #2f2b2c;
+    --secondary-foreground: #f4eef0;
+    --muted: #2f2b2c;
+    --muted-foreground: #b2a6a8;
+    --accent: #2f2b2c;
+    --accent-foreground: #f4eef0;
+    --destructive: #f04438;
+    --border: #363132;
+    --input: #4a4445;
+    --ring: #d9485f;
+    --gold: #f2b134;
+    --gold-ink: #f2b134;
+  }
 }
 
 @layer base {
@@ -51,8 +86,20 @@
     @apply border-border outline-ring/50;
   }
 
+  html {
+    color-scheme: light dark;
+  }
+
   body {
     @apply bg-background text-foreground antialiased;
+    font-variation-settings: "opsz" 14;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-variation-settings: "opsz" 96;
+    text-wrap: balance;
   }
 }
 
@@ -80,7 +127,7 @@
   width: 1.25rem;
   height: 1.25rem;
   appearance: none;
-  border: 3px solid var(--color-blue-500);
+  border: 3px solid var(--color-primary);
   border-radius: 9999px;
   background: white;
   cursor: grab;
@@ -90,7 +137,7 @@
 .range-thumb::-moz-range-thumb {
   width: 0.875rem;
   height: 0.875rem;
-  border: 3px solid var(--color-blue-500);
+  border: 3px solid var(--color-primary);
   border-radius: 9999px;
   background: white;
   cursor: grab;
@@ -98,9 +145,9 @@
 }
 
 .range-thumb:focus-visible::-webkit-slider-thumb {
-  outline: 3px solid color-mix(in oklab, var(--color-blue-400) 60%, transparent);
+  outline: 3px solid color-mix(in oklab, var(--color-primary) 60%, transparent);
 }
 
 .range-thumb:focus-visible::-moz-range-thumb {
-  outline: 3px solid color-mix(in oklab, var(--color-blue-400) 60%, transparent);
+  outline: 3px solid color-mix(in oklab, var(--color-primary) 60%, transparent);
 }

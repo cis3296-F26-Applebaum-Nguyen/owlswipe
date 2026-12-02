@@ -1,34 +1,52 @@
 import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { HomeDashboard } from "@/components/home-dashboard";
+import type { MarketplaceListing } from "@/lib/marketplace";
+
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
+
+const now = new Date("2026-12-01T15:00:00Z");
+const listing = (id: string, swipeCount: number, totalPriceInCents: number): MarketplaceListing => ({
+  id,
+  restaurantSlug: "chick-fil-a",
+  swipeCount,
+  totalPriceInCents,
+  availableFrom: "2026-12-01T16:00:00Z",
+  availableUntil: "2026-12-01T20:00:00Z",
+});
+const wallet = { availableInCents: 2450, pendingInCents: 800 };
 
 describe("HomeDashboard", () => {
-  it("shows marketplace stats, balance and main actions", () => {
+  it("shows listings as tickets with a summary, and the wallet", () => {
     render(
       <HomeDashboard
-        stats={{
-          activeListings: 12,
-          swipesForSale: 37,
-          lowestPerSwipeInCents: 500,
-          averagePerSwipeInCents: null,
-        }}
-        wallet={{ availableInCents: 2450, pendingInCents: 800 }}
+        listings={[listing("a", 1, 500), listing("b", 2, 1400)]}
+        now={now}
+        signedIn
+        wallet={wallet}
       />,
     );
 
-    expect(screen.getByText("Listings available").nextSibling).toHaveTextContent("12");
-    expect(screen.getByText("Swipes for sale").nextSibling).toHaveTextContent("37");
-    expect(screen.getByText("Lowest per swipe").nextSibling).toHaveTextContent("$5.00");
-    expect(screen.getByText("Average per swipe").nextSibling).toHaveTextContent("—");
+    expect(screen.getByText("3 swipes for sale right now, from $5.00 a swipe.")).toBeInTheDocument();
+    expect(screen.getAllByRole("listitem")).toHaveLength(2);
     expect(screen.getByText("$24.50")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /browse marketplace/i })).toHaveAttribute(
-      "href",
-      "/marketplace",
-    );
-    expect(screen.getByRole("link", { name: /add funds/i })).toHaveAttribute(
-      "href",
-      "/balance#add-funds",
-    );
+    expect(screen.getByText("$8.00")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /sell a swipe/i })).toHaveAttribute("href", "/listings/new");
+    expect(screen.getByRole("link", { name: /add funds/i })).toHaveAttribute("href", "/balance#add-funds");
+  });
+
+  it("invites the first listing when nothing is for sale", () => {
+    render(<HomeDashboard listings={[]} now={now} signedIn wallet={wallet} />);
+
+    expect(screen.getByText("No swipes listed yet")).toBeInTheDocument();
+    expect(screen.getAllByRole("link", { name: /sell a swipe/i })).toHaveLength(1);
+  });
+
+  it("asks signed-out visitors to sign in and hides the wallet", () => {
+    render(<HomeDashboard listings={[]} now={now} signedIn={false} wallet={wallet} />);
+
+    expect(screen.getByRole("link", { name: /sign in/i })).toHaveAttribute("href", "/login");
+    expect(screen.queryByText("$24.50")).not.toBeInTheDocument();
   });
 });

@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 
+import { BrandLogo } from "@/components/brand-logo";
 import {
   Card,
   CardContent,
@@ -22,8 +23,8 @@ export function PagePlaceholder({
   return (
     <section className="space-y-6">
       <div className="space-y-2">
-        <p className="text-sm font-medium text-primary">OwlSwipe</p>
-        <h1 className="text-3xl font-bold tracking-tight">{title}</h1>
+        <BrandLogo />
+        <h1 className="text-4xl font-extrabold tracking-[-0.035em]">{title}</h1>
         <p className="max-w-2xl text-muted-foreground">{description}</p>
       </div>
       <Card className="border-dashed">

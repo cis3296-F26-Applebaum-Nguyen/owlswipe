@@ -1,72 +1,76 @@
-import { Clock, Utensils } from "lucide-react";
+import { Clock } from "lucide-react";
 
 import { BuyButton } from "@/components/marketplace/buy-button";
+import { RestaurantLogo } from "@/components/marketplace/restaurant-logo";
 import { formatPickupWindow, type MarketplaceListing } from "@/lib/marketplace";
-import { cn, formatCents } from "@/lib/utils";
+import { getRestaurant } from "@/lib/restaurants";
+import { formatCents } from "@/lib/utils";
 
-// Listings are either one or two swipes, and each size gets its own colors.
-export const swipeStyles = {
-  1: {
-    card: "bg-sky-500/[0.06] ring-sky-400/20",
-    badge: "bg-sky-400/15 text-sky-200 ring-sky-400/30",
-    accent: "text-sky-300",
-  },
-  2: {
-    card: "bg-violet-500/[0.07] ring-violet-400/20",
-    badge: "bg-violet-400/15 text-violet-200 ring-violet-400/30",
-    accent: "text-violet-300",
-  },
+// Kept for the sell form and checkout. Both bundle sizes share the brand colors now:
+// the ticket itself says how many swipes it holds.
+const swipeStyle = {
+  card: "bg-card ring-border",
+  badge: "bg-primary/10 text-primary ring-primary/25",
+  accent: "text-primary",
 } as const;
+export const swipeStyles = { 1: swipeStyle, 2: swipeStyle } as const;
 
 type ListingCardProps = {
   listing: MarketplaceListing;
   now: Date;
   /** The sell page previews a listing without a Buy button. */
   showBuyButton?: boolean;
+  /** Pages that list several restaurants name the restaurant on each ticket. */
+  showRestaurant?: boolean;
 };
 
-export function ListingCard({ listing, now, showBuyButton = true }: ListingCardProps) {
-  const style = swipeStyles[listing.swipeCount === 2 ? 2 : 1];
-  const pickupWindow = formatPickupWindow(listing, now);
+/** Half of a punched hole, sitting on the tear line where it meets the ticket's edge. */
+function Notch({ edge }: { edge: "top" | "bottom" }) {
+  return (
+    <span
+      aria-hidden="true"
+      className={
+        edge === "top"
+          ? "absolute -top-px left-[-1px] size-5 -translate-x-1/2 -translate-y-1/2 rounded-full border border-border bg-background [clip-path:inset(50%_0_0_0)]"
+          : "absolute -bottom-px left-[-1px] size-5 -translate-x-1/2 translate-y-1/2 rounded-full border border-border bg-background [clip-path:inset(0_0_50%_0)]"
+      }
+    />
+  );
+}
+
+/** A listing drawn as a dining-hall meal ticket: details on the left, the price on a tear-off stub. */
+export function ListingCard({ listing, now, showBuyButton = true, showRestaurant = false }: ListingCardProps) {
+  const restaurant = showRestaurant ? getRestaurant(listing.restaurantSlug) : undefined;
   const swipes = `${listing.swipeCount} meal ${listing.swipeCount === 1 ? "swipe" : "swipes"}`;
+  const perSwipe = Math.round(listing.totalPriceInCents / listing.swipeCount);
 
   return (
-    <li className={cn("flex items-center gap-4 rounded-xl p-4 ring-1", style.card)}>
-      <div
-        aria-hidden="true"
-        className={cn("grid size-12 shrink-0 place-items-center rounded-lg ring-1", style.badge)}
-      >
-        <div className="flex flex-col items-center gap-0.5">
-          <span className="flex">
-            {Array.from({ length: listing.swipeCount }, (_, index) => (
-              <Utensils className="size-4" key={index} />
-            ))}
-          </span>
-          <span className="text-[0.55rem] font-semibold uppercase tracking-wide">
-            {listing.swipeCount === 1 ? "Single" : "Double"}
-          </span>
+    <li className="flex min-w-0 rounded-xl border border-border bg-card">
+      <div className="flex min-w-0 flex-1 items-center gap-3 p-4">
+        {restaurant ? <RestaurantLogo className="size-11" restaurant={restaurant} /> : null}
+        <div className="min-w-0 space-y-1">
+          <p className="truncate font-semibold">{restaurant ? restaurant.name : swipes}</p>
+          {restaurant ? <p className="text-sm text-muted-foreground">{swipes}</p> : null}
+          <p className="flex items-start gap-1.5 text-sm text-muted-foreground">
+            <Clock aria-hidden="true" className="mt-[3px] size-3.5 shrink-0" />
+            <span>{formatPickupWindow(listing, now)}</span>
+          </p>
         </div>
       </div>
 
-      <div className="min-w-0 flex-1">
-        <p className="text-3xl font-extrabold leading-none tabular-nums sm:text-4xl">
-          {formatCents(listing.totalPriceInCents)}
-        </p>
-        <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-400">
-          <span className={cn("font-semibold", style.accent)}>
-            {swipes}
-            {listing.swipeCount > 1
-              ? ` · ${formatCents(Math.round(listing.totalPriceInCents / listing.swipeCount))} each`
-              : null}
-          </span>
-          <span className="flex items-center gap-1">
-            <Clock aria-hidden="true" className="size-3.5 shrink-0" />
-            {pickupWindow}
-          </span>
-        </p>
+      <div className="relative flex w-28 shrink-0 flex-col items-center justify-center gap-2 border-l-2 border-dashed border-input px-3 py-4 sm:w-32">
+        <Notch edge="top" />
+        <Notch edge="bottom" />
+        <div className="text-center">
+          <p className="text-2xl leading-none font-extrabold tracking-tight tabular-nums">
+            {formatCents(listing.totalPriceInCents)}
+          </p>
+          {listing.swipeCount > 1 ? (
+            <p className="mt-1 text-xs text-muted-foreground tabular-nums">{formatCents(perSwipe)} each</p>
+          ) : null}
+        </div>
+        {showBuyButton ? <BuyButton listing={listing} /> : null}
       </div>
-
-      {showBuyButton ? <BuyButton listing={listing} /> : null}
     </li>
   );
 }

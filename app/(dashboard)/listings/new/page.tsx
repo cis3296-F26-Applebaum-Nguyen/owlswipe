@@ -18,8 +18,8 @@ export default async function NewListingPage() {
   return (
     <div className="space-y-6">
       <div className="space-y-2">
-        <h1 className="text-3xl font-bold tracking-tight">Sell a swipe</h1>
-        <p className="text-slate-400">Pick the restaurant where you&apos;ll place the buyer&apos;s order on GrubHub.</p>
+        <h1 className="text-4xl font-extrabold tracking-[-0.035em]">Sell a swipe</h1>
+        <p className="text-muted-foreground">Pick the restaurant where you&apos;ll place the buyer&apos;s order on GrubHub.</p>
       </div>
 
       {userId ? null : <SignInNotice>Sign in with your school email to sell a swipe.</SignInNotice>}
@@ -31,20 +31,20 @@ export default async function NewListingPage() {
           return (
             <li className="min-w-0" key={restaurant.slug}>
               <Link
-                className="flex items-center gap-4 rounded-xl bg-white/5 p-3 ring-1 ring-white/10 transition-colors hover:bg-white/10"
+                className="flex items-center gap-4 rounded-xl bg-card p-3 ring-1 ring-border transition-colors hover:bg-muted"
                 href={`/listings/new/${restaurant.slug}`}
               >
                 <RestaurantLogo restaurant={restaurant} />
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-semibold">{restaurant.name}</p>
                   {restaurant.location ? (
-                    <p className="truncate text-sm text-slate-400">{restaurant.location}</p>
+                    <p className="truncate text-sm text-muted-foreground">{restaurant.location}</p>
                   ) : null}
                 </div>
-                <span className="shrink-0 text-xs tabular-nums text-slate-400">
+                <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
                   {count === 0 ? "No one selling" : `${count} for sale`}
                 </span>
-                <ChevronRight aria-hidden="true" className="size-4 shrink-0 text-slate-500" />
+                <ChevronRight aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
               </Link>
             </li>
           );
