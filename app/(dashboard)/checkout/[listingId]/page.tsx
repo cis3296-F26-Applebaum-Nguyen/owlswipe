@@ -14,7 +14,7 @@ import {
   parseOrderDetails,
 } from "@/lib/marketplace";
 import { getListing } from "@/lib/data/listings";
-import { getWalletSnapshot } from "@/lib/placeholder-data";
+import { getWalletSnapshot } from "@/lib/data/wallet";
 import { getRestaurant } from "@/lib/restaurants";
 import { cn, formatCents } from "@/lib/utils";
 
@@ -126,7 +126,7 @@ export default async function CheckoutPage({ params, searchParams }: Props) {
             </div>
           </aside>
 
-          <CheckoutForm balanceInCents={wallet.availableInCents} totalInCents={listing.totalPriceInCents} />
+          <CheckoutForm balanceInCents={wallet?.availableInCents ?? null} totalInCents={listing.totalPriceInCents} />
         </div>
       )}
     </div>

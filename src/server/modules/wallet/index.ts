@@ -14,6 +14,8 @@ export type WalletTransaction = {
   id: string;
   amountInCents: number;
   type: WalletTransactionType;
+  status: "pending" | "succeeded" | "failed";
+  orderId: string | null;
   createdAt: string;
 };
 

@@ -8,7 +8,7 @@ import { BrandLogo } from "@/components/brand-logo";
 import { SiteFooter } from "@/components/site-footer";
 import { Button } from "@/components/ui/button";
 import { getCurrentUser } from "@/lib/auth/current-user";
-import { getWalletSnapshot } from "@/lib/placeholder-data";
+import { getWalletSnapshot } from "@/lib/data/wallet";
 import { formatCents } from "@/lib/utils";
 
 export async function AppShell({ children }: Readonly<{ children: ReactNode }>) {
@@ -32,11 +32,11 @@ export async function AppShell({ children }: Readonly<{ children: ReactNode }>) 
             {user ? (
               <>
                 <Link
-                  aria-label={`Wallet: ${formatCents(wallet.availableInCents)} available`}
+                  aria-label={wallet ? `Wallet: ${formatCents(wallet.availableInCents)} available` : "Wallet: balance unavailable"}
                   className="rounded-md px-3 py-1.5 text-sm font-semibold tabular-nums ring-1 ring-border transition-colors outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
                   href="/balance"
                 >
-                  {formatCents(wallet.availableInCents)}
+                  {wallet ? formatCents(wallet.availableInCents) : "Wallet"}
                 </Link>
                 <span className="hidden max-w-48 truncate text-sm text-muted-foreground lg:inline" title={user.email}>
                   {user.email}

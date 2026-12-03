@@ -153,9 +153,28 @@ In PowerShell, use `$env:DATABASE_URL` instead of `"$DATABASE_URL"`.
 ## Scope of this setup
 
 The marketplace, listing pages, checkout lookup, and sell page use the database.
-Orders, the wallet, and the Orders page still use sample data, and nothing processes
-Stripe payments, calculates wallet balances, releases seller funds, or implements
-refunds yet. A future reservation operation must insert the order and mark the
+The Balance page, header, home page, and checkout read the signed-in user's payment
+history through `lib/data/wallet.ts`. The wallet shows available funds, pending sale
+earnings, and filterable transaction history. New accounts start at zero; a failed
+query shows an unavailable state instead of a false zero balance. Reads use the
+user's session and row level security, with pagination to include older payments.
+
+For the current wallet ledger, succeeded deposits, sales, and refunds add funds;
+succeeded purchases and cash-outs subtract funds. Pending purchases and cash-outs
+reserve funds, pending sales count as pending earnings, and pending deposits/refunds
+are not spendable. Failed entries have no effect. A payment should change status on
+the same row rather than create a second entry for the same operation.
+
+**Stripe integration boundary:** this calculation treats payment entries as wallet
+movements. Before adding direct card purchases, distinguish external payments from
+wallet movements in the schema and calculation; a purchase paid directly by card
+must not also debit the wallet, and a refund to that card must not credit it.
+The displayed balance is informational; future debit operations must validate funds
+transactionally in the database rather than trust a browser value or this read.
+
+Orders and the Orders page still use sample data. Add funds and Cash out are visibly
+disabled until payments are implemented. Nothing processes Stripe payments, releases
+seller funds, or implements refunds yet. A future reservation operation must insert the order and mark the
 listing `sold_out` in one transaction; the one-active-order index already stops a
 bundle from being sold twice. Payment
 confirmation and wallet updates must also be transactional and safe to retry.
