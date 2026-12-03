@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { LoginForm } from "@/components/auth/login-form";
+import { BrandLogo } from "@/components/brand-logo";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { ANY_DOMAIN, getAllowedEmailDomains } from "@/lib/auth/email-domains";
 import { safeNextPath } from "@/lib/auth/routes";
@@ -24,8 +25,8 @@ export default async function LoginPage({ searchParams }: Props) {
     <main className="grid min-h-dvh place-items-center px-4 py-10">
       <Card className="w-full max-w-md">
         <CardHeader>
-          <Link className="text-sm font-semibold text-primary" href="/">
-            OwlSwipe
+          <Link aria-label="OwlSwipe home" href="/">
+            <BrandLogo priority size="lg" />
           </Link>
           <CardTitle className="text-2xl">Sign in with your school email</CardTitle>
           <CardDescription>

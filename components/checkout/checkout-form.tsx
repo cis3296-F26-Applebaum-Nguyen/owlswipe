@@ -30,11 +30,11 @@ const expressWallets = [
 ];
 
 const inputClass =
-  "h-10 w-full rounded-md bg-slate-950/60 px-3 text-sm text-white ring-1 ring-white/15 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-400";
+  "h-10 w-full rounded-md bg-card px-3 text-sm ring-1 ring-input placeholder:text-muted-foreground/70 focus:outline-none focus:ring-2 focus:ring-ring";
 
 function Field({ label, children, className }: { label: string; children: ReactNode; className?: string }) {
   return (
-    <label className={cn("grid gap-1.5 text-xs font-medium text-slate-300", className)}>
+    <label className={cn("grid gap-1.5 text-xs font-medium text-foreground", className)}>
       {label}
       {children}
     </label>
@@ -52,7 +52,7 @@ export function CheckoutForm({ totalInCents, balanceInCents }: { totalInCents: n
   }
 
   return (
-    <form className="space-y-6 rounded-xl bg-white/5 p-5 ring-1 ring-white/10" onSubmit={pay}>
+    <form className="space-y-6 rounded-xl bg-card p-5 ring-1 ring-border" onSubmit={pay}>
       <section className="space-y-3">
         <h2 className="font-semibold">Express checkout</h2>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -69,10 +69,10 @@ export function CheckoutForm({ totalInCents, balanceInCents }: { totalInCents: n
         </div>
       </section>
 
-      <div className="flex items-center gap-3 text-xs text-slate-500">
-        <span className="h-px flex-1 bg-white/10" />
+      <div className="flex items-center gap-3 text-xs text-muted-foreground">
+        <span className="h-px flex-1 bg-muted" />
         or pay another way
-        <span className="h-px flex-1 bg-white/10" />
+        <span className="h-px flex-1 bg-muted" />
       </div>
 
       <section className="space-y-4">
@@ -85,8 +85,8 @@ export function CheckoutForm({ totalInCents, balanceInCents }: { totalInCents: n
               className={cn(
                 "flex flex-col items-start gap-1.5 rounded-lg p-3 text-left text-sm ring-1 transition-colors",
                 method === id
-                  ? "bg-blue-600/15 font-semibold text-white ring-2 ring-blue-400"
-                  : "bg-white/5 text-slate-300 ring-white/10 hover:bg-white/10",
+                  ? "bg-primary/15 font-semibold text-foreground ring-2 ring-primary"
+                  : "bg-card text-foreground ring-border hover:bg-muted",
               )}
               key={id}
               onClick={() => {
@@ -121,36 +121,36 @@ export function CheckoutForm({ totalInCents, balanceInCents }: { totalInCents: n
             <Field label="ZIP code">
               <input autoComplete="off" className={inputClass} inputMode="numeric" placeholder="19122" />
             </Field>
-            <label className="col-span-2 flex items-center gap-2 text-sm text-slate-300">
-              <input className="size-4 accent-blue-500" type="checkbox" />
+            <label className="col-span-2 flex items-center gap-2 text-sm text-foreground">
+              <input className="size-4 accent-primary" type="checkbox" />
               Save this card for future purchases
             </label>
           </div>
         ) : null}
 
         {method === "cashapp" ? (
-          <p className="rounded-lg bg-black/20 p-4 text-sm text-slate-300">
+          <p className="rounded-lg bg-muted p-4 text-sm text-foreground">
             After you click Pay, scan the QR code with Cash App (or get sent to Cash App on your phone) to approve the
             payment.
           </p>
         ) : null}
 
         {method === "balance" ? (
-          <div className="rounded-lg bg-black/20 p-4 text-sm">
+          <div className="rounded-lg bg-muted p-4 text-sm">
             <p className="flex justify-between">
-              <span className="text-slate-400">Available balance</span>
+              <span className="text-muted-foreground">Available balance</span>
               <span className="font-semibold tabular-nums">{formatCents(balanceInCents)}</span>
             </p>
             <p className="mt-1 flex justify-between">
-              <span className="text-slate-400">After this order</span>
-              <span className={cn("tabular-nums", notEnoughBalance ? "text-rose-300" : "text-slate-300")}>
+              <span className="text-muted-foreground">After this order</span>
+              <span className={cn("tabular-nums", notEnoughBalance ? "text-rose-300" : "text-foreground")}>
                 {formatCents(balanceInCents - totalInCents)}
               </span>
             </p>
             {notEnoughBalance ? (
               <p className="mt-3 text-rose-300">
                 Not enough balance.{" "}
-                <Link className="text-blue-300 underline hover:text-blue-200" href="/balance#add-funds">
+                <Link className="text-primary underline hover:text-primary" href="/balance#add-funds">
                   Add funds
                 </Link>{" "}
                 or choose another method.
@@ -162,7 +162,7 @@ export function CheckoutForm({ totalInCents, balanceInCents }: { totalInCents: n
 
       <div className="space-y-3">
         <Button
-          className="h-12 w-full bg-blue-600 text-base font-semibold text-white hover:bg-blue-500"
+          className="h-12 w-full bg-primary text-base font-semibold text-foreground hover:bg-primary"
           disabled={notEnoughBalance}
           type="submit"
         >
@@ -170,11 +170,11 @@ export function CheckoutForm({ totalInCents, balanceInCents }: { totalInCents: n
           Pay {formatCents(totalInCents)}
         </Button>
         {notice ? (
-          <p aria-live="polite" className="rounded-md bg-amber-400/10 p-3 text-center text-sm text-amber-200 ring-1 ring-amber-400/30">
+          <p aria-live="polite" className="rounded-md bg-amber-50 dark:bg-amber-400/10 p-3 text-center text-sm text-amber-900 dark:text-amber-100 ring-1 ring-amber-200 dark:ring-amber-400/30">
             {notice}
           </p>
         ) : null}
-        <p className="text-center text-xs text-slate-500">
+        <p className="text-center text-xs text-muted-foreground">
           Payments are processed securely by Stripe. OwlSwipe never sees your full card number.
         </p>
       </div>

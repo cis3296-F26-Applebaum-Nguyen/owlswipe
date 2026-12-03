@@ -26,7 +26,7 @@ export default async function NewRestaurantListingPage({ params }: Props) {
 
   return (
     <div className="space-y-6">
-      <Link className="inline-flex items-center gap-1.5 text-sm text-slate-400 hover:text-white" href="/listings/new">
+      <Link className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground" href="/listings/new">
         <ArrowLeft aria-hidden="true" className="size-4" />
         All restaurants
       </Link>
@@ -34,8 +34,8 @@ export default async function NewRestaurantListingPage({ params }: Props) {
       <div className="flex items-center gap-4">
         <RestaurantLogo className="size-14" restaurant={restaurant} />
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Sell a {restaurant.name} swipe</h1>
-          {restaurant.location ? <p className="text-slate-400">{restaurant.location}</p> : null}
+          <h1 className="text-4xl font-extrabold tracking-[-0.035em]">Sell a {restaurant.name} swipe</h1>
+          {restaurant.location ? <p className="text-muted-foreground">{restaurant.location}</p> : null}
         </div>
       </div>
 

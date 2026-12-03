@@ -20,7 +20,7 @@ const selectFilters = [
 ] as const;
 
 const selectClass =
-  "h-10 rounded-lg border border-white/15 bg-slate-900 px-3 text-slate-100 outline-none focus-visible:ring-2 focus-visible:ring-blue-400";
+  "h-10 rounded-lg border border-input bg-card px-3 text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
 export function ListingFilters() {
   const router = useRouter();
@@ -57,10 +57,10 @@ export function ListingFilters() {
   );
 
   return (
-    <div className="grid gap-3 rounded-xl bg-white/5 p-3 ring-1 ring-white/10 sm:grid-cols-[1fr_1fr_2fr]">
+    <div className="grid gap-3 rounded-xl bg-card p-3 ring-1 ring-border sm:grid-cols-[1fr_1fr_2fr]">
       {selectFilters.map(({ param, label, anyLabel, options }) => (
         <label className="grid content-start gap-1.5 text-sm" key={param}>
-          <span className="font-medium text-slate-300">{label}</span>
+          <span className="font-medium text-foreground">{label}</span>
           <select
             className={selectClass}
             onChange={(event) => update(param, event.target.value || undefined)}
