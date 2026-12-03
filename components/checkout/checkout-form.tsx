@@ -41,10 +41,11 @@ function Field({ label, children, className }: { label: string; children: ReactN
   );
 }
 
-export function CheckoutForm({ totalInCents, balanceInCents }: { totalInCents: number; balanceInCents: number }) {
+export function CheckoutForm({ totalInCents, balanceInCents }: { totalInCents: number; balanceInCents: number | null }) {
   const [method, setMethod] = useState<Method>("card");
   const [notice, setNotice] = useState<string>();
-  const notEnoughBalance = method === "balance" && balanceInCents < totalInCents;
+  const notEnoughBalance = method === "balance" && balanceInCents !== null && balanceInCents < totalInCents;
+  const balanceUnavailable = method === "balance" && balanceInCents === null;
 
   function pay(event?: FormEvent) {
     event?.preventDefault();
@@ -139,14 +140,15 @@ export function CheckoutForm({ totalInCents, balanceInCents }: { totalInCents: n
           <div className="rounded-lg bg-muted p-4 text-sm">
             <p className="flex justify-between">
               <span className="text-muted-foreground">Available balance</span>
-              <span className="font-semibold tabular-nums">{formatCents(balanceInCents)}</span>
+              <span className="font-semibold tabular-nums">{balanceInCents === null ? "Unavailable" : formatCents(balanceInCents)}</span>
             </p>
             <p className="mt-1 flex justify-between">
               <span className="text-muted-foreground">After this order</span>
               <span className={cn("tabular-nums", notEnoughBalance ? "text-rose-300" : "text-foreground")}>
-                {formatCents(balanceInCents - totalInCents)}
+                {balanceInCents === null ? "Unavailable" : formatCents(balanceInCents - totalInCents)}
               </span>
             </p>
+            {balanceUnavailable ? <p className="mt-3 text-muted-foreground">Your balance couldn&apos;t be loaded. Refresh the page to try again.</p> : null}
             {notEnoughBalance ? (
               <p className="mt-3 text-rose-300">
                 Not enough balance.{" "}
@@ -163,7 +165,7 @@ export function CheckoutForm({ totalInCents, balanceInCents }: { totalInCents: n
       <div className="space-y-3">
         <Button
           className="h-12 w-full bg-primary text-base font-semibold text-foreground hover:bg-primary"
-          disabled={notEnoughBalance}
+          disabled={notEnoughBalance || balanceUnavailable}
           type="submit"
         >
           <Lock aria-hidden="true" className="size-4" />

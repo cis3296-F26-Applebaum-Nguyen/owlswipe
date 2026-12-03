@@ -1,8 +1,7 @@
 import { CAMPUS_TIME_ZONE, swipeValueAt } from "@/lib/marketplace";
 import type { OrderRequest } from "@/lib/orders";
-import type { WalletSnapshot } from "@/src/server/modules/wallet";
 
-// TODO: Replace with Supabase queries once orders and the wallet are connected.
+// TODO: Replace with Supabase queries once orders are connected.
 // Listings already come from the database (lib/data/listings.ts).
 
 const campusDay = new Intl.DateTimeFormat("en-CA", { timeZone: CAMPUS_TIME_ZONE });
@@ -17,10 +16,6 @@ function campusTime(now: Date, dayOffset: number, hour: number) {
   const hh = String(Math.floor(minutes / 60)).padStart(2, "0");
   const mm = String(minutes % 60).padStart(2, "0");
   return new Date(`${date}T${hh}:${mm}:00${offset || "Z"}`);
-}
-
-export async function getWalletSnapshot(): Promise<WalletSnapshot> {
-  return { availableInCents: 2450, pendingInCents: 800 };
 }
 
 // [restaurant, swipes, total price in cents, day offset, pickup hour, buyer first name, order, status]

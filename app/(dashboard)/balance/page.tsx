@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
 
 import { BalanceDashboard } from "@/components/balance-dashboard";
-import { getWalletSnapshot } from "@/lib/placeholder-data";
+import { getWalletOverview } from "@/lib/data/wallet";
 
 export const metadata: Metadata = {
   title: "Balance",
 };
 
 export default async function BalancePage() {
-  const wallet = await getWalletSnapshot();
+  const { wallet, transactions } = await getWalletOverview();
 
-  return <BalanceDashboard wallet={wallet} />;
+  return <BalanceDashboard wallet={wallet} transactions={transactions} />;
 }

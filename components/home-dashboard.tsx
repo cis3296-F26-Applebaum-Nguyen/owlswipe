@@ -13,7 +13,7 @@ type HomeDashboardProps = {
   listings: MarketplaceListing[];
   now: Date;
   signedIn: boolean;
-  wallet: WalletSnapshot;
+  wallet: WalletSnapshot | null;
 };
 
 /** How many tickets the home page shows before sending people to the marketplace. */
@@ -91,14 +91,14 @@ export function HomeDashboard({ listings, now, signedIn, wallet }: HomeDashboard
               <div>
                 <p className="text-sm text-muted-foreground">Available</p>
                 <p className="text-3xl font-extrabold tracking-tight tabular-nums">
-                  {formatCents(wallet.availableInCents)}
+                  {wallet ? formatCents(wallet.availableInCents) : "Unavailable"}
                 </p>
               </div>
               <div>
                 <p className="text-sm text-muted-foreground">Pending from sales</p>
                 <p className="flex items-baseline gap-2">
                   <span className="text-3xl font-extrabold tracking-tight text-gold-ink tabular-nums">
-                    {formatCents(wallet.pendingInCents)}
+                    {wallet ? formatCents(wallet.pendingInCents) : "Unavailable"}
                   </span>
                   <span className="text-sm text-muted-foreground">until the buyer picks up</span>
                 </p>

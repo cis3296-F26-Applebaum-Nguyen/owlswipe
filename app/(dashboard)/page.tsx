@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { HomeDashboard } from "@/components/home-dashboard";
 import { getCurrentUserId } from "@/lib/auth/current-user";
 import { getAvailableListings } from "@/lib/data/listings";
-import { getWalletSnapshot } from "@/lib/placeholder-data";
+import { getWalletSnapshot } from "@/lib/data/wallet";
 
 export const metadata: Metadata = {
   title: "Home",

@@ -18,6 +18,13 @@ const listing = (id: string, swipeCount: number, totalPriceInCents: number): Mar
 const wallet = { availableInCents: 2450, pendingInCents: 800 };
 
 describe("HomeDashboard", () => {
+  it("keeps the page usable when the wallet is unavailable", () => {
+    render(<HomeDashboard listings={[]} now={now} signedIn wallet={null} />);
+    expect(screen.getAllByText("Unavailable")).toHaveLength(2);
+    expect(screen.queryByText("$0.00")).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Wallet details" })).toHaveAttribute("href", "/balance");
+  });
+
   it("shows listings as tickets with a summary, and the wallet", () => {
     render(
       <HomeDashboard
