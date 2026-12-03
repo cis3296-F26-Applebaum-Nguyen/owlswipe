@@ -85,6 +85,10 @@
   * {
     @apply border-border outline-ring/50;
   }
+  
+  html {
+    scroll-behavior: smooth;
+  }
 
   html {
     color-scheme: light dark;

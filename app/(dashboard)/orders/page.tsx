@@ -2,11 +2,13 @@ import { Clock } from "lucide-react";
 import type { Metadata } from "next";
 
 import { IncomingRequestCard } from "@/components/orders/incoming-request-card";
+import { type PastOrderEntry, PastOrdersSection } from "@/components/orders/past-orders-section";
 import { formatPickupSlot } from "@/lib/marketplace";
 import { declineReasonLabel, type OrderRequest } from "@/lib/orders";
 import { getIncomingOrderRequests, getMyOrderRequests } from "@/lib/placeholder-data";
 import { getRestaurant } from "@/lib/restaurants";
 import { cn, formatCents } from "@/lib/utils";
+import { OrdersJumpNav } from "@/components/orders/orders-jump-nav";
 
 export const metadata: Metadata = {
   title: "Orders",
@@ -23,11 +25,17 @@ export default async function OrdersPage() {
   const now = new Date();
   const restaurantName = (slug: string) => getRestaurant(slug)?.name ?? slug;
 
+  const pastOrders: PastOrderEntry[] = mine.map((request) => ({
+    pickupLabel: formatPickupSlot(new Date(request.pickupAt), now),
+    request,
+    restaurantName: restaurantName(request.restaurantSlug),
+  }));
+
   return (
     <div className="space-y-10">
       <h1 className="text-4xl font-extrabold tracking-[-0.035em]">Orders</h1>
-
-      <section className="space-y-4">
+      <OrdersJumpNav />
+      <section className="scroll-mt-6 space-y-4" id="requests-to-accept">
         <div>
           <h2 className="text-xl font-semibold">Requests to accept</h2>
           <p className="text-sm text-muted-foreground">
@@ -52,7 +60,7 @@ export default async function OrdersPage() {
         )}
       </section>
 
-      <section className="space-y-4">
+      <section className="scroll-mt-6 space-y-4" id="your-purchases">
         <h2 className="text-xl font-semibold">Your purchases</h2>
         <ul className="grid gap-3">
           {mine.map((request) => {
@@ -96,6 +104,9 @@ export default async function OrdersPage() {
           })}
         </ul>
       </section>
+
+      <PastOrdersSection orders={pastOrders} />
+      
     </div>
   );
 }
