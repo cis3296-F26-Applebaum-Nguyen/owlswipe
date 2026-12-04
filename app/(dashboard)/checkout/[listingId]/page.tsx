@@ -126,7 +126,7 @@ export default async function CheckoutPage({ params, searchParams }: Props) {
             </div>
           </aside>
 
-          <CheckoutForm balanceInCents={wallet?.availableInCents ?? null} totalInCents={listing.totalPriceInCents} />
+          <CheckoutForm listingId={listing.id} pickupAt={slot.toISOString()} orderDetails={order} balanceInCents={wallet?.availableInCents ?? null} totalInCents={listing.totalPriceInCents} />
         </div>
       )}
     </div>

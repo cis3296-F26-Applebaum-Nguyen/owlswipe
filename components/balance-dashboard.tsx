@@ -2,10 +2,12 @@
 
 import { ArrowDownLeft, ArrowRight, ArrowUpRight, Clock3, History, Plus, RefreshCw, Wallet } from "lucide-react";
 import Link from "next/link";
+import type { Route } from "next";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 
 import { Button } from "@/components/ui/button";
+import { DepositForm } from "@/components/payments/deposit-form";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { CAMPUS_TIME_ZONE } from "@/lib/marketplace";
 import { cn, formatCents } from "@/lib/utils";
@@ -106,8 +108,7 @@ export function BalanceDashboard({ wallet, transactions }: BalanceDashboardProps
             <CardDescription>Top up your wallet to use toward your next meal swipe.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-3">
-            <Button aria-describedby="add-funds-notice" disabled><Plus aria-hidden="true" />Add funds</Button>
-            <p className="text-xs text-muted-foreground" id="add-funds-notice">Coming soon. Deposits will be available when payments launch.</p>
+            <DepositForm />
           </CardContent>
         </Card>
         <Card className={cardClassName}>
@@ -148,7 +149,7 @@ export function BalanceDashboard({ wallet, transactions }: BalanceDashboardProps
             <h3 className="font-semibold">{transactions.length === 0 ? "No transactions yet" : "No matching transactions"}</h3>
             <p className="max-w-md text-sm text-muted-foreground">
               {transactions.length === 0
-                ? "Once payments launch, your deposits, purchases, earnings, refunds, and cash-outs will appear here."
+                ? "Your deposits, purchases, earnings, refunds, and cash-outs will appear here."
                 : "Try another filter to see the rest of your wallet activity."}
             </p>
             {transactions.length === 0 ? (
@@ -167,13 +168,14 @@ export function BalanceDashboard({ wallet, transactions }: BalanceDashboardProps
                       <Icon aria-hidden="true" className="size-4" />
                     </span>
                     <div className="min-w-0 flex-1 space-y-1">
-                      <p className="font-semibold">{transactionLabels[transaction.type]}</p>
+                      <p className="font-semibold">{transactionLabels[transaction.type]}{transaction.fundingSource === "card" ? " · Card" : ""}</p>
                       <time className="block text-xs text-muted-foreground" dateTime={transaction.createdAt}>{activityDate.format(new Date(transaction.createdAt))}</time>
                       {transaction.orderId ? <p className="break-all text-xs text-muted-foreground">Order {transaction.orderId.slice(0, 8)}</p> : null}
+                      {transaction.type === "deposit" && transaction.status === "pending" && transaction.paymentId ? <Link className="inline-block text-xs font-semibold text-primary underline" href={`/payments/return?payment=${transaction.paymentId}` as Route}>Continue or cancel deposit</Link> : null}
                     </div>
                     <div className="shrink-0 space-y-2 text-right">
                       <p className={cn("font-semibold tabular-nums", transaction.status === "failed" ? "text-muted-foreground" : transaction.type === "sale" ? "text-gold-ink" : "text-foreground")}>
-                        {credit ? "+" : "−"}{formatCents(transaction.amountInCents)}
+                        {transaction.fundingSource === "card" ? "" : credit ? "+" : "−"}{formatCents(transaction.amountInCents)}
                       </p>
                       <span className={cn("inline-block rounded-full px-2.5 py-1 text-xs font-medium ring-1", statusStyles[transaction.status])}>{statusLabels[transaction.status]}</span>
                     </div>
@@ -185,7 +187,7 @@ export function BalanceDashboard({ wallet, transactions }: BalanceDashboardProps
               <p className="text-xs text-muted-foreground" role="status">Showing {Math.min(visibleCount, filtered.length)} of {filtered.length} transactions</p>
               {visibleCount < filtered.length ? <Button onClick={() => setVisibleCount((count) => count + PAGE_SIZE)} variant="outline">Show more</Button> : null}
             </div>
-            <p className="text-xs text-muted-foreground">Pending deposits and refunds aren&apos;t available yet. Failed transactions don&apos;t change your balance.</p>
+            <p className="text-xs text-muted-foreground">Pending deposits and refunds aren&apos;t available yet. Failed transactions and direct card payments don&apos;t change your wallet balance.</p>
           </>
         )}
       </section>

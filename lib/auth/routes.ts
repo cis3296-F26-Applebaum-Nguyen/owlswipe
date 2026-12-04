@@ -1,5 +1,5 @@
 /** Pages that need a signed-in student. Home and the marketplace stay public. */
-export const SIGN_IN_REQUIRED_PATHS = ["/orders", "/balance", "/listings/new", "/checkout"] as const;
+export const SIGN_IN_REQUIRED_PATHS = ["/orders", "/balance", "/listings/new", "/checkout", "/payments"] as const;
 
 export function requiresSignIn(pathname: string) {
   return SIGN_IN_REQUIRED_PATHS.some((path) => pathname === path || pathname.startsWith(`${path}/`));

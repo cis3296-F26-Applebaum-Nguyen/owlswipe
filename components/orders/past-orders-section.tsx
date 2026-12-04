@@ -1,5 +1,7 @@
 "use client";
 
+import { orderStatusStyles } from "@/lib/orders";
+
 import { Clock, FileText } from "lucide-react";
 import { useState } from "react";
 
@@ -19,23 +21,7 @@ export type PastOrderEntry = {
     orders: PastOrderEntry[];
 };
 
-const pastStatusStyles: Record<
-    PastOrderEntry["request"]["status"],
-    { label: string; className: string }
-    > = {
-    awaiting_seller: {
-        label: "Waiting for seller",
-        className: "bg-amber-400/15 text-amber-200 ring-amber-400/30",
-    },
-    accepted: {
-        label: "Accepted",
-        className: "bg-emerald-400/15 text-emerald-200 ring-emerald-400/30",
-    },
-    declined: {
-        label: "Declined",
-        className: "bg-rose-400/15 text-rose-200 ring-rose-400/30",
-    },
-};
+const pastStatusStyles = orderStatusStyles;
 
 export function PastOrdersSection({ orders }: Props) {
     const [selectedInvoice, setSelectedInvoice] = useState<OrderInvoiceItem | null>(null);

@@ -114,6 +114,66 @@ npm run dev
 
 Open [http://localhost:3000](http://localhost:3000).
 
+### Stripe test payments
+
+Apply `supabase/migrations/20261203000000_stripe_payments.sql` after the existing
+migrations, once per Supabase project. Coordinate with the team before applying it
+to the shared database. This adds payment operations, card-versus-wallet accounting,
+and transaction functions used by checkout and orders.
+
+Set a real Stripe **test** secret key in `.env.local` as `STRIPE_SECRET_KEY`.
+Do not put credentials in `.env.example` or commit them. Hosted Stripe Checkout
+does not require a Stripe publishable key in this app.
+
+Install the [Stripe CLI](https://docs.stripe.com/stripe-cli), sign in with
+`stripe login`, then keep this running in another terminal:
+
+```bash
+stripe listen --events checkout.session.completed,checkout.session.expired,payment_intent.amount_capturable_updated,payment_intent.succeeded,payment_intent.canceled,charge.refunded --forward-to localhost:3000/api/stripe/webhook
+```
+
+Copy the listener's `whsec_...` secret into `STRIPE_WEBHOOK_SECRET` in `.env.local`,
+then restart the app (`npm.cmd run dev` in PowerShell). Keep `APP_URL` set to
+`http://localhost:3000` locally. For hosting, set it to the site's HTTPS origin,
+register `/api/stripe/webhook` as a test-mode Stripe webhook destination with the
+same events, and use that endpoint's signing secret instead of the CLI secret.
+
+Use Stripe's `4242 4242 4242 4242` test card, a future expiration, and any three-digit
+CVC. Do not enter real card details. Live keys and live webhook events are rejected.
+
+- **Add funds:** deposit $5–$100 through the Balance page. Funds are credited only
+  after the server verifies a successful payment with Stripe.
+- **Card purchase:** authorize the listing's price in Stripe Checkout. The wallet
+  is not debited. Card pickups must be within four days to leave time for capture.
+- **Wallet purchase:** reserve available wallet funds atomically. Concurrent orders
+  cannot spend the same funds twice.
+- **Complete an order:** seller accepts and saves the GrubHub pickup name/order
+  number; buyer confirms after pickup time. Only then is the card captured or the
+  wallet reservation finalized, and the seller's earnings become available.
+- **Decline/cancel:** release the card authorization or wallet reservation. Buyers
+  can cancel before seller acceptance; sellers can cancel active orders. After
+  acceptance buyers can report a problem, which blocks completion.
+- **Refunds:** completed card payments can be refunded in the Stripe test dashboard.
+  The `charge.refunded` webhook records partial/full refunds and reverses the
+  corresponding wallet deposit or seller earnings. There is no in-app post-pickup
+  refund approval workflow yet. A reversal can reveal a negative wallet balance if
+  those funds have already been spent; new wallet purchases are then blocked.
+
+The return page reports verified status; returning to the site alone never credits
+funds. An interrupted checkout can be resumed/cancelled from Orders or from a pending
+deposit in Balance. Open Stripe sessions expire after one hour and release their
+listing reservations through the expiration webhook. Captures/cancellations interrupted
+by a network failure retain their operation state and offer a retry action. Wallet
+orders awaiting a seller do not yet have a background timeout; cancel them explicitly.
+Reported orders need seller/project-team resolution. Cash-outs, automated dispute
+handling, and real-money payouts are outside this test-mode integration.
+
+`npm test` includes an isolated PostgreSQL (PGlite) suite that applies all migrations
+and verifies wallet accounting, access rules, reservation, completion, and refund
+behavior without connecting to the team's database. It also tests mocked Stripe
+API calls and webhook signatures. Verify the full two-account flow above against
+Stripe's test environment after configuring the keys and migration.
+
 ## Tech Stack
  
 | Layer | Choice | Why |

@@ -1,5 +1,7 @@
 "use client";
 
+import { orderStatusStyles } from "@/lib/orders";
+
 import { FileText, Printer, X } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -16,23 +18,7 @@ type Props = {
     onClose: () => void;
 };
 
-const modalStatusStyles: Record<
-    OrderInvoiceItem["request"]["status"],
-    { label: string; className: string }
-    > = {
-    awaiting_seller: {
-        label: "Waiting for seller",
-        className: "bg-amber-400/15 text-amber-200 ring-amber-400/30",
-    },
-    accepted: {
-        label: "Accepted",
-        className: "bg-emerald-400/15 text-emerald-200 ring-emerald-400/30",
-    },
-    declined: {
-        label: "Declined",
-        className: "bg-rose-400/15 text-rose-200 ring-rose-400/30",
-    },
-};
+const modalStatusStyles = orderStatusStyles;
 
 export function InvoiceDetailModal({ item, onClose }: Props) {
     if (!item) return null;
@@ -121,7 +107,7 @@ export function InvoiceDetailModal({ item, onClose }: Props) {
             ) : null}
 
             <div className="flex items-center justify-between border-t border-white/10 pt-4">
-            <span className="text-sm font-medium text-slate-300">Total paid</span>
+            <span className="text-sm font-medium text-slate-300">Order total</span>
             <span className="text-lg font-bold text-white">
                 {formatCents(request.totalPriceInCents)}
             </span>

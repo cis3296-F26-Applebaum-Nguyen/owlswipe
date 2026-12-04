@@ -8,6 +8,15 @@ function payment(type: WalletTransaction["type"], status: WalletTransaction["sta
 }
 
 describe("wallet accounting", () => {
+  it("doesn't debit wallet funds for a direct card purchase or credit a card refund", () => {
+    expect(walletSnapshot([
+      payment("deposit", "succeeded", 1000),
+      { ...payment("purchase", "pending", 700), fundingSource: "card" },
+      { ...payment("purchase", "succeeded", 500), fundingSource: "card" },
+      { ...payment("refund", "succeeded", 500), fundingSource: "card" },
+    ])).toEqual({ availableInCents: 1000, pendingInCents: 0 });
+  });
+
   it("starts a new account at zero", () => {
     expect(walletSnapshot([])).toEqual({ availableInCents: 0, pendingInCents: 0 });
   });

@@ -6,6 +6,7 @@ import type { WalletTransaction } from "@/src/server/modules/wallet";
 
 const { refresh } = vi.hoisted(() => ({ refresh: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
+vi.mock("@/app/(dashboard)/payments/actions", () => ({ startPayment: vi.fn() }));
 
 const wallet = { availableInCents: 2450, pendingInCents: 800 };
 const transaction = (id: string, status: WalletTransaction["status"] = "succeeded"): WalletTransaction => ({
@@ -13,11 +14,11 @@ const transaction = (id: string, status: WalletTransaction["status"] = "succeede
 });
 
 describe("BalanceDashboard", () => {
-  it("shows real zero balances and an empty state without allowing money movement", () => {
+  it("shows zero balances, offers test deposits, and keeps cash-outs disabled", () => {
     render(<BalanceDashboard wallet={{ availableInCents: 0, pendingInCents: 0 }} transactions={[]} />);
     expect(screen.getAllByText("$0.00")).toHaveLength(2);
     expect(screen.getByText("No transactions yet")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Add funds" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Add funds" })).toBeEnabled();
     expect(screen.getByRole("button", { name: "Cash out" })).toBeDisabled();
     expect(screen.getByRole("link", { name: "Sell a swipe" })).toHaveAttribute("href", "/listings/new");
   });
