@@ -54,5 +54,5 @@ export async function placeOrder(_previous: PlaceOrderState, formData: FormData)
 
   revalidatePath("/orders");
   revalidatePath("/marketplace", "layout");
-  redirect("/orders?placed=1#your-purchases" as Route);
+  redirect("/orders?placed=1#bought" as Route);
 }

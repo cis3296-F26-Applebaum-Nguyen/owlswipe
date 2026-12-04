@@ -1,8 +1,8 @@
 "use client";
 
 const JUMP_TARGETS = [
-    { href: "#requests-to-accept", label: "Requests to accept" },
-    { href: "#your-purchases", label: "Your purchases" },
+    { href: "#sold", label: "For sale by me" },
+    { href: "#bought", label: "Purchased by me" },
     { href: "#past-orders-heading", label: "Past orders" },
 ] as const;
 
