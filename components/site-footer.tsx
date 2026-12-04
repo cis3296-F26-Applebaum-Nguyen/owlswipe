@@ -6,6 +6,7 @@ const footerLinks = [
   { href: "/marketplace", label: "Marketplace" },
   { href: "/listings/new", label: "Sell a swipe" },
   { href: "/orders", label: "Orders" },
+  { href: "/faq", label: "FAQ" },
 ] as const;
 
 export function SiteFooter() {

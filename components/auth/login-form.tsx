@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
+import Link from "next/link";
 
 import { loginAction, type LoginState } from "@/app/(auth)/login/actions";
 import { Button } from "@/components/ui/button";
@@ -25,30 +26,48 @@ function Message({ error, notice }: { error?: string; notice?: string }) {
   ) : null;
 }
 
+function LoginFaqFooter() {
+  return (
+    <footer className="mt-6 border-t border-border pt-4 text-center text-xs text-muted-foreground">
+      Can&apos;t find your confirmation email? Check your school Junk folder or{" "}
+      <Link
+        href="/faq"
+        className="font-medium text-primary underline-offset-4 hover:underline"
+      >
+        read the FAQ
+      </Link>
+      .
+    </footer>
+  );
+}
+
 export function LoginForm({ next, domain }: { next: string; domain: string }) {
   const [state, formAction, pending] = useActionState(loginAction, initialState);
 
   if (state.step === "email") {
     return (
-      <form action={formAction} className="space-y-4">
-        <input name="intent" type="hidden" value="send" />
-        <label className="grid gap-1.5 text-sm font-medium">
-          School email
-          <input
-            autoComplete="email"
-            className={inputClass}
-            defaultValue={state.email}
-            name="email"
-            placeholder={`you@${domain}`}
-            required
-            type="email"
-          />
-        </label>
-        <Message error={state.error} />
-        <Button className="h-11 w-full" disabled={pending} type="submit">
-          {pending ? "Sending…" : "Send code"}
-        </Button>
-      </form>
+      <div>
+        <form action={formAction} className="space-y-4">
+          <input name="intent" type="hidden" value="send" />
+          <label className="grid gap-1.5 text-sm font-medium">
+            School email
+            <input
+              autoComplete="email"
+              className={inputClass}
+              defaultValue={state.email}
+              name="email"
+              placeholder={`you@${domain}`}
+              required
+              type="email"
+            />
+          </label>
+          <Message error={state.error} />
+          <Button className="h-11 w-full" disabled={pending} type="submit">
+            {pending ? "Sending…" : "Send code"}
+          </Button>
+        </form>
+        <LoginFaqFooter />
+      </div>
     );
   }
 
@@ -96,6 +115,8 @@ export function LoginForm({ next, domain }: { next: string; domain: string }) {
           </button>
         </form>
       </div>
+      
+      <LoginFaqFooter />
     </div>
   );
 }

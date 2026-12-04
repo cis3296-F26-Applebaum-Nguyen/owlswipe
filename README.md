@@ -26,6 +26,7 @@ OwlSwipe is for verified students only. Every account is tied to a school email 
 | **Buying a swipe** | Pick a listing, pay, and get matched with the seller which will create the order for the buyer. Payment is released once the buyer confirms they got in. |
 | **Recent orders** | A history of swipes you've bought, sold and listed, with each one's status (e.g. waiting for buyer, completed). |
 | **Balance** | Your earnings from sales, pending payouts and available funds. Cash out or add funds to buy swipes. |
+| **FAQ** | Searchable help page answering common questions on school email verification (including checking spam/junk folders), GrubHub pickup steps, wallet vs. card payments, and order issues. |
 
 ## How it works
 
@@ -62,7 +63,7 @@ OwlSwipe is for verified students only. Every account is tied to a school email 
 
 * **Saved information:** Listings, orders, and balances must remain saved after users refresh the page, sign out, or return later.
 
-* **Usability:** The website must work on phones and computers, with clear navigation between the marketplace, listing form, recent orders, and balance pages.
+* **Usability:** The website must work on phones and computers, with clear navigation between the marketplace, listing form, recent orders, balance pages, and FAQ pages.
 
 * **Development payments:** Payments, deposits, and cash-outs must use test mode or simulated transactions during development.
 
