@@ -90,6 +90,7 @@ describe("Stripe payment orchestration", () => {
   it("creates card-only hosted checkout with server-side amounts and stable idempotency", async () => {
     await ensureCheckout(op); await ensureCheckout(op);
     const [params, options] = mocks.create.mock.calls[0];
+    expect(params.managed_payments).toEqual({ enabled: false });
     expect(params.allowed_payment_method_types).toEqual(["card"]);
     expect(params.payment_intent_data.capture_method).toBe("manual");
     expect(params.line_items[0].price_data.unit_amount).toBe(700);

@@ -2,13 +2,18 @@ import { CircleCheck } from "lucide-react";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 
+import {
+  type ActiveListingEntry,
+  ActiveListingsSection,
+} from "@/components/orders/active-listings-section";
 import { IncomingRequestCard } from "@/components/orders/incoming-request-card";
 import { OrdersJumpNav } from "@/components/orders/orders-jump-nav";
 import { OrdersRefreshButton } from "@/components/orders/orders-refresh-button";
 import { type PastOrderEntry, PastOrdersSection } from "@/components/orders/past-orders-section";
 import { PurchaseCard } from "@/components/orders/purchase-card";
+import { getMyActiveListings } from "@/lib/data/listings";
 import { getMyOrders } from "@/lib/data/orders";
-import { formatPickupSlot } from "@/lib/marketplace";
+import { formatPickupSlot, formatPickupWindow } from "@/lib/marketplace";
 import { groupOrders, orderRole } from "@/lib/orders";
 import { getRestaurant } from "@/lib/restaurants";
 
@@ -52,13 +57,23 @@ function OrderList({
 
 export default async function OrdersPage({ searchParams }: Props) {
   // The proxy sends signed-out visitors to /login, so there's always a user here.
-  const [{ userId: signedInId, orders, unavailable }, query] = await Promise.all([getMyOrders(), searchParams]);
+  const [{ userId: signedInId, orders, unavailable }, activeListingsResult, query] = await Promise.all([
+    getMyOrders(),
+    getMyActiveListings(),
+    searchParams,
+  ]);
   const userId = signedInId ?? "";
   const { sold, bought, past } = groupOrders(orders, userId);
   const justPlaced = query.placed === "1";
   const now = new Date();
   const restaurantName = (slug: string) => getRestaurant(slug)?.name ?? slug;
   const pickupLabel = (pickupAt: string) => formatPickupSlot(new Date(pickupAt), now);
+
+  const activeListings: ActiveListingEntry[] = activeListingsResult.listings.map((listing) => ({
+    listing,
+    restaurantName: restaurantName(listing.restaurantSlug),
+    windowLabel: formatPickupWindow(listing, now),
+  }));
 
   const pastOrders: PastOrderEntry[] = past.map((request) => ({
     pickupLabel: pickupLabel(request.pickupAt),
@@ -99,6 +114,12 @@ export default async function OrdersPage({ searchParams }: Props) {
           Order sent to the seller with payment reserved. You&apos;ll see here when they accept it.
         </p>
       ) : null}
+
+      <ActiveListingsSection
+        entries={activeListings}
+        now={now.toISOString()}
+        unavailable={activeListingsResult.unavailable}
+      />
 
       <OrderList
         description="Orders on your listings. Accept or decline new ones, then send the buyer the GrubHub order details."

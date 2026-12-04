@@ -50,6 +50,7 @@ export async function ensureCheckout(op: PaymentSession) {
   const session = await stripe.checkout.sessions.create(
     {
       mode: "payment",
+      managed_payments: { enabled: false },
       allowed_payment_method_types: ["card"],
       client_reference_id: op.id,
       metadata: { owlswipe_payment: op.id },

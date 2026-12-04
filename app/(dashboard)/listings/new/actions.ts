@@ -1,5 +1,7 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
+
 import { getCurrentUserId } from "@/lib/auth/current-user";
 import { insertListing } from "@/lib/data/listings";
 import { type CreateListingState, validateListingDraft } from "@/lib/listings";
@@ -22,6 +24,10 @@ export async function createListing(
 
   try {
     const listing = await insertListing(sellerId, result.listing);
+    revalidatePath("/orders");
+    revalidatePath("/marketplace", "layout");
+    revalidatePath("/listings/new");
+    revalidatePath("/");
     return { status: "success", listing };
   } catch (error) {
     console.error(error);

@@ -1,6 +1,7 @@
 "use client";
 
 const JUMP_TARGETS = [
+  { href: "#active-listings", label: "Your active listings" },
   { href: "#sold", label: "For sale by me" },
   { href: "#bought", label: "Purchased by me" },
   { href: "#past-orders-heading", label: "Past orders" },

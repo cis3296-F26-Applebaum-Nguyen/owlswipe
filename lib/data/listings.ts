@@ -65,6 +65,96 @@ export async function getMarketplaceStats(): Promise<MarketplaceStats> {
   return marketplaceStats(await getAvailableListings());
 }
 
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * The signed-in seller's own open listings whose window hasn't ended yet.
+ * Reads use their own session and row level security.
+ */
+export async function getMyActiveListings(): Promise<{ listings: MarketplaceListing[]; unavailable?: boolean }> {
+  const userId = await getCurrentUserId();
+  if (!userId) return { listings: [] };
+
+  try {
+    const supabase = await createClient();
+    const { data, error } = await supabase
+      .from("listings")
+      .select(LISTING_ROW_COLUMNS)
+      .eq("seller_id", userId)
+      .eq("status", "available")
+      .gt("available_until", new Date().toISOString())
+      .order("available_from", { ascending: true });
+
+    if (error) throw new Error(`Couldn't load your listings: ${error.message}`);
+    return { listings: (data as ListingRow[]).map(listingFromRow) };
+  } catch (error) {
+    console.error(error);
+    return { listings: [], unavailable: true };
+  }
+}
+
+export type ListingMutationResult =
+  | { ok: true; listing?: MarketplaceListing }
+  | { ok: false; reason: "not_found" | "failed" };
+
+/**
+ * Updates one of the seller's still-available listings. Filtering by both seller_id and
+ * status='available' ensures sold or cancelled listings (and other users' listings) cannot be altered.
+ */
+export async function updateSellerListing(
+  sellerId: string,
+  listingId: string,
+  listing: NewListing,
+): Promise<ListingMutationResult> {
+  if (!UUID_PATTERN.test(listingId)) return { ok: false, reason: "not_found" };
+
+  const { data, error } = await createAdminClient()
+    .from("listings")
+    .update({
+      restaurant_slug: listing.restaurantSlug,
+      swipe_count: listing.swipeCount,
+      total_price_in_cents: listing.totalPriceInCents,
+      available_from: listing.availableFrom,
+      available_until: listing.availableUntil,
+    })
+    .eq("id", listingId)
+    .eq("seller_id", sellerId)
+    .eq("status", "available")
+    .select(LISTING_ROW_COLUMNS)
+    .maybeSingle();
+
+  if (error) {
+    console.error(`Couldn't update the listing: ${error.message}`);
+    return { ok: false, reason: "failed" };
+  }
+  if (!data) return { ok: false, reason: "not_found" };
+  return { ok: true, listing: listingFromRow(data as ListingRow) };
+}
+
+/**
+ * Removes an unsold listing from the marketplace by marking it cancelled (rows are kept
+ * rather than hard-deleted so any historical declined/cancelled order references stay intact).
+ */
+export async function cancelSellerListing(sellerId: string, listingId: string): Promise<ListingMutationResult> {
+  if (!UUID_PATTERN.test(listingId)) return { ok: false, reason: "not_found" };
+
+  const { data, error } = await createAdminClient()
+    .from("listings")
+    .update({ status: "cancelled" })
+    .eq("id", listingId)
+    .eq("seller_id", sellerId)
+    .eq("status", "available")
+    .select("id")
+    .maybeSingle();
+
+  if (error) {
+    console.error(`Couldn't cancel the listing: ${error.message}`);
+    return { ok: false, reason: "failed" };
+  }
+  if (!data) return { ok: false, reason: "not_found" };
+  return { ok: true };
+}
+
 /**
  * Saves a listing that has already passed validateListingDraft. Signed-in users can't write
  * listings directly under row level security, so this uses the admin client. Callers must
