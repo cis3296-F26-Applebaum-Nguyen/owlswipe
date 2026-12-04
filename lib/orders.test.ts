@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { groupOrders, isDeclineReason, type OrderRequest, type OrderStatus } from "@/lib/orders";
+import { groupOrders, isChatOpen, isDeclineReason, type OrderRequest, orderRole, type OrderStatus } from "@/lib/orders";
 
 const me = "user-me";
 const other = "user-other";
@@ -34,18 +34,27 @@ describe("groupOrders", () => {
   ];
   const ids = (list: OrderRequest[]) => list.map((item) => item.id);
 
-  it("puts open orders on the user's listings under selling", () => {
-    expect(ids(groupOrders(orders, me).selling)).toEqual(["sell-new", "sell-accepted"]);
+  it("lists open orders on the user's listings as sold", () => {
+    expect(ids(groupOrders(orders, me).sold)).toEqual(["sell-new", "sell-accepted"]);
   });
 
-  it("splits the user's purchases into in progress and past", () => {
-    const { buying, pastPurchases } = groupOrders(orders, me);
-    expect(ids(buying)).toEqual(["buy-new", "buy-accepted"]);
-    expect(ids(pastPurchases)).toEqual(["buy-declined", "buy-done", "buy-cancelled"]);
+  it("lists the user's open purchases as bought", () => {
+    expect(ids(groupOrders(orders, me).bought)).toEqual(["buy-new", "buy-accepted"]);
+  });
+
+  it("moves finished orders, sold and bought, to past", () => {
+    expect(ids(groupOrders(orders, me).past)).toEqual(["sell-declined", "buy-declined", "buy-done", "buy-cancelled"]);
   });
 
   it("shows nothing for someone who isn't part of the orders", () => {
-    expect(groupOrders(orders, "stranger")).toEqual({ selling: [], buying: [], pastPurchases: [] });
+    expect(groupOrders(orders, "stranger")).toEqual({ sold: [], bought: [], past: [] });
+  });
+});
+
+describe("orderRole", () => {
+  it("says whether the user sold or bought the order", () => {
+    expect(orderRole(order("a", other, me, "confirmed"), me)).toBe("sold");
+    expect(orderRole(order("b", me, other, "confirmed"), me)).toBe("bought");
   });
 });
 
@@ -55,5 +64,14 @@ describe("isDeclineReason", () => {
     expect(isDeclineReason("other")).toBe(true);
     expect(isDeclineReason("rude")).toBe(false);
     expect(isDeclineReason(null)).toBe(false);
+  });
+});
+
+describe("isChatOpen", () => {
+  it("lets the buyer and seller message only after the seller accepts", () => {
+    expect(isChatOpen("confirmed")).toBe(true);
+    expect(isChatOpen("awaiting_seller")).toBe(false);
+    expect(isChatOpen("completed")).toBe(false);
+    expect(isChatOpen("declined")).toBe(false);
   });
 });

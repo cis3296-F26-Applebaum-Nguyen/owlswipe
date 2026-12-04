@@ -6,7 +6,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
 const ORDER_COLUMNS =
-  "id, listing_id, buyer_id, seller_id, restaurant_slug, swipe_count, total_in_cents, pickup_at, order_details, budget_in_cents, status, decline_reason, decline_note, created_at";
+  "id, listing_id, buyer_id, seller_id, restaurant_slug, swipe_count, total_in_cents, pickup_at, order_details, budget_in_cents, status, decline_reason, decline_note, grubhub_order_number, pickup_name, created_at";
 
 type OrderRow = {
   id: string;
@@ -22,6 +22,8 @@ type OrderRow = {
   status: OrderStatus;
   decline_reason: string | null;
   decline_note: string;
+  grubhub_order_number: string | null;
+  pickup_name: string | null;
   created_at: string;
 };
 
@@ -41,6 +43,10 @@ function orderFromRow(row: OrderRow, buyerName = ""): OrderRequest {
     status: row.status,
     declineReason: isDeclineReason(row.decline_reason) ? row.decline_reason : undefined,
     declineNote: row.decline_note || undefined,
+    pickupDetails:
+      row.grubhub_order_number && row.pickup_name
+        ? { orderNumber: row.grubhub_order_number, name: row.pickup_name }
+        : undefined,
     createdAt: row.created_at,
   };
 }

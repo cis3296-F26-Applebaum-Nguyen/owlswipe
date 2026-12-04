@@ -45,6 +45,16 @@ there, a teammate has already applied it. Then rerun the database checks below. 
 SQL Editor workflow does not automatically register files in the Supabase CLI's
 migration history; reconcile that history first if the team later adopts the CLI.
 
+### Order chat (December 4, 2026)
+
+`supabase/migrations/20261204000000_order_chat.sql` adds a chat to each order and
+the GrubHub order number and pickup name the seller sends the buyer. Apply it once,
+after the login rules migration, the same way as above. If the Table Editor already
+shows an `order_messages` table, a teammate has applied it. It also adds
+`order_messages` to the `supabase_realtime` publication so open chats update live;
+check **Database → Publications → supabase_realtime** lists it afterward. Then rerun
+the database checks below.
+
 ## Tables and relationships
 
 | Table | Stored information |
@@ -52,7 +62,8 @@ migration history; reconcile that history first if the team later adopts the CLI
 | `auth.users` (managed by Supabase) | Login email, verification, and authentication information. |
 | `profiles` | One profile per Auth user, with a display name and creation time. A trigger creates it when an Auth account is added. |
 | `listings` | One bundle of 1 or 2 swipes, sold whole: seller, restaurant slug, swipe count, total price, the window when the seller can place the order (`available_from`/`available_until`), and listing status. |
-| `orders` | Buyer, seller, listing, the buyer's 15-minute pickup slot (`pickup_at`), what they want ordered, its budget, a snapshot of the bundle, order status, and a decline reason when the seller declines. |
+| `orders` | Buyer, seller, listing, the buyer's 15-minute pickup slot (`pickup_at`), what they want ordered, its budget, a snapshot of the bundle, order status, a decline reason when the seller declines, and the GrubHub order number and pickup name once the seller places the order (both or neither). |
+| `order_messages` | One message in an order's chat: order, sender, text (up to 1,000 characters), and kind (`text`, or `order_details` for the seller's order number message). |
 | `payments` | An account's payment history: amount, type, status, optional order, and optional provider reference. |
 | `seller_ratings` | One rating per completed order, with its buyer, seller, score from 1 to 5, and optional comment. |
 
@@ -94,7 +105,7 @@ Row level security is enabled on every OwlSwipe table, with explicit grants:
 | Caller | Allowed access |
 | --- | --- |
 | Signed out (`anon`) | No access to OwlSwipe tables. |
-| Signed in (`authenticated`) | Read and edit their own profile's display name; browse available listings whose window hasn't ended; read all their own listings; read orders where they are buyer or seller; read only their own payment history. |
+| Signed in (`authenticated`) | Read and edit their own profile's display name; browse available listings whose window hasn't ended; read all their own listings; read orders where they are buyer or seller, and those orders' chat messages; read only their own payment history. |
 | Rating author | Insert or edit a rating only for their own completed purchase. The order, buyer, and seller cannot be edited. |
 | Any signed-in user | Read seller ratings, including their associated account and order IDs. This does not grant access to private order or payment details. |
 | Trusted backend (`service_role`) | Write listings, orders, and payment records after validating the request. This role bypasses row level security. |

@@ -4,6 +4,8 @@ import { Check, Clock, X } from "lucide-react";
 import { useState, useTransition } from "react";
 
 import { acceptOrder, declineOrder, type RespondState } from "@/app/(dashboard)/orders/actions";
+import { MessageButton } from "@/components/orders/order-chat";
+import { PickupDetailsForm } from "@/components/orders/pickup-details";
 import { Button } from "@/components/ui/button";
 import {
   DECLINE_NOTE_MAX_LENGTH,
@@ -17,13 +19,18 @@ import { formatCents } from "@/lib/utils";
 
 type Props = {
   request: OrderRequest;
+  /** The signed-in seller, for the chat. */
+  userId: string;
   restaurantName: string;
   /** Formatted on the server, since Node and the browser can space time ranges differently. */
   pickupLabel: string;
 };
 
-/** An order on one of the seller's listings. Accept and decline are saved to the database. */
-export function IncomingRequestCard({ request, restaurantName, pickupLabel }: Props) {
+/**
+ * An order on one of the seller's listings. The seller accepts or declines it; once accepted,
+ * they send the GrubHub order details and can chat with the buyer.
+ */
+export function IncomingRequestCard({ request, userId, restaurantName, pickupLabel }: Props) {
   const status = request.status;
   const [declining, setDeclining] = useState(false);
   const [reason, setReason] = useState<DeclineReason>();
@@ -141,10 +148,13 @@ export function IncomingRequestCard({ request, restaurantName, pickupLabel }: Pr
       ) : null}
 
       {status === "confirmed" ? (
-        <p className="text-xs text-muted-foreground">
-          At the pickup time, place this order in GrubHub with your swipes and send the buyer the order number and
-          name.
-        </p>
+        <>
+          <PickupDetailsForm current={request.pickupDetails} orderId={request.id} />
+          <MessageButton
+            chat={{ orderId: request.id, otherParty: "buyer", canSend: true, restaurantName, pickupLabel }}
+            userId={userId}
+          />
+        </>
       ) : null}
 
       {error ? (
