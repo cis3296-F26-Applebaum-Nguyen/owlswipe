@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
 
-import { groupOrders, isChatOpen, isDeclineReason, type OrderRequest, orderRole, type OrderStatus } from "@/lib/orders";
+import {
+  groupOrders,
+  hasPickupDetails,
+  isChatOpen,
+  isDeclineReason,
+  type OrderRequest,
+  orderRole,
+  type OrderStatus,
+} from "@/lib/orders";
 
 const me = "user-me";
 const other = "user-other";
@@ -48,6 +56,24 @@ describe("groupOrders", () => {
 
   it("shows nothing for someone who isn't part of the orders", () => {
     expect(groupOrders(orders, "stranger")).toEqual({ sold: [], bought: [], past: [] });
+  });
+
+  it("hides unfinished payment_pending checkouts from the seller while keeping them visible to the buyer", () => {
+    const pendingOrders = [
+      order("sell-unpaid", other, me, "payment_pending"),
+      order("buy-unpaid", me, other, "payment_pending"),
+    ];
+    expect(ids(groupOrders(pendingOrders, me).sold)).toEqual([]);
+    expect(ids(groupOrders(pendingOrders, me).bought)).toEqual(["buy-unpaid"]);
+  });
+});
+
+describe("hasPickupDetails", () => {
+  it("recognizes structured pickup details and legacy pickup references", () => {
+    expect(hasPickupDetails({})).toBe(false);
+    expect(hasPickupDetails({ pickupReference: "   " })).toBe(false);
+    expect(hasPickupDetails({ pickupReference: "Sam #123" })).toBe(true);
+    expect(hasPickupDetails({ pickupDetails: { orderNumber: "4821", name: "Sam" } })).toBe(true);
   });
 });
 

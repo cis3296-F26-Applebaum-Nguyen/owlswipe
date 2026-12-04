@@ -81,6 +81,17 @@ export function campusDateTime(day: string, minutes: number) {
   return new Date(`${day}T${toTimeParam(minutes)}:00${offset || "Z"}`);
 }
 
+/** Converts a listing's ISO window back to its campus-time day and start/end minutes. */
+export function listingDayAndTimes(listing: Pick<MarketplaceListing, "availableFrom" | "availableUntil">) {
+  const fromDate = new Date(listing.availableFrom);
+  const untilDate = new Date(listing.availableUntil);
+  return {
+    day: campusDate.format(fromDate),
+    from: campusMinuteOfDay(fromDate),
+    until: campusMinuteOfDay(untilDate),
+  };
+}
+
 export type ListingDay = { value: string; label: string };
 
 /** Days a seller can list for, starting today in campus time. */

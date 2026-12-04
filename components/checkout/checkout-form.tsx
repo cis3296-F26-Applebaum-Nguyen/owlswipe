@@ -1,190 +1,162 @@
 "use client";
 
-import { CreditCard, DollarSign, Lock, Wallet } from "lucide-react";
+import { CreditCard, Lock, Wallet } from "lucide-react";
 import Link from "next/link";
-import { type ReactNode, useActionState, useState } from "react";
+import { useRef, useState, useTransition } from "react";
 
-import type { PlaceOrderState } from "@/app/(dashboard)/checkout/actions";
+import { startPayment } from "@/app/(dashboard)/payments/actions";
 import { Button } from "@/components/ui/button";
 import { cn, formatCents } from "@/lib/utils";
 
-// Pay places the order (see placeOrder). TODO(stripe): No payment is collected yet. Once there's a publishable key and a
-// PaymentIntent route (capture_method: "manual", so the charge is held until pickup),
-// replace the express buttons with Stripe's Express Checkout Element and the
-// card fields with the Payment Element. Never collect raw card numbers in our own inputs.
-
-type Method = "card" | "cashapp" | "balance";
-
-const methods: { id: Method; label: string; icon: ReactNode }[] = [
-  { id: "card", label: "Card", icon: <CreditCard aria-hidden="true" className="size-4" /> },
-  { id: "cashapp", label: "Cash App Pay", icon: <DollarSign aria-hidden="true" className="size-4" /> },
-  { id: "balance", label: "OwlSwipe balance", icon: <Wallet aria-hidden="true" className="size-4" /> },
-];
-
-// Wallets Stripe's Express Checkout Element shows in the US. Each only appears
-// when the buyer's browser or device supports it.
-const expressWallets = [
-  { label: "Apple Pay", className: "bg-black text-white ring-white/20 hover:bg-neutral-900" },
-  { label: "Google Pay", className: "bg-black text-white ring-white/20 hover:bg-neutral-900" },
-  { label: "Link", className: "bg-[#00d66f] text-[#011e0f] ring-transparent hover:bg-[#00c264]" },
-  { label: "Amazon Pay", className: "bg-[#ffd814] text-black ring-transparent hover:bg-[#f7ca00]" },
-];
-
-const inputClass =
-  "h-10 w-full rounded-md bg-card px-3 text-sm ring-1 ring-input placeholder:text-muted-foreground/70 focus:outline-none focus:ring-2 focus:ring-ring";
-
-function Field({ label, children, className }: { label: string; children: ReactNode; className?: string }) {
-  return (
-    <label className={cn("grid gap-1.5 text-xs font-medium text-foreground", className)}>
-      {label}
-      {children}
-    </label>
-  );
-}
-
 type Props = {
+  listingId: string;
+  pickupAt: string;
+  orderDetails: string;
   totalInCents: number;
   balanceInCents: number | null;
-  /** What's being bought, sent with the form and checked again on the server. */
-  order: { listingId: string; pickup: string; details: string };
-  /** The placeOrder server action, passed in by the page. */
-  action: (previous: PlaceOrderState, formData: FormData) => Promise<PlaceOrderState>;
+  /** Stripe card authorizations are limited to pickups within four days. */
+  cardCheckoutAllowed?: boolean;
 };
 
-export function CheckoutForm({ totalInCents, balanceInCents, order, action }: Props) {
-  const [method, setMethod] = useState<Method>("card");
-  const [state, formAction, pending] = useActionState(action, {});
-  const notEnoughBalance = method === "balance" && balanceInCents !== null && balanceInCents < totalInCents;
-  const balanceUnavailable = method === "balance" && balanceInCents === null;
+export function CheckoutForm({
+  listingId,
+  pickupAt,
+  orderDetails,
+  totalInCents,
+  balanceInCents,
+  cardCheckoutAllowed = true,
+}: Props) {
+  const [method, setMethod] = useState<"card" | "wallet">(cardCheckoutAllowed ? "card" : "wallet");
+  const [error, setError] = useState<string>();
+  const [busy, startTransition] = useTransition();
+  const requestId = useRef<string | null>(null);
+  const unavailable = method === "wallet" && balanceInCents === null;
+  const insufficient = method === "wallet" && balanceInCents !== null && balanceInCents < totalInCents;
+  const cardDisallowed = method === "card" && !cardCheckoutAllowed;
 
   return (
-    <form action={formAction} className="space-y-6 rounded-xl bg-card p-5 ring-1 ring-border">
-      <input name="listingId" type="hidden" value={order.listingId} />
-      <input name="pickup" type="hidden" value={order.pickup} />
-      <input name="order" type="hidden" value={order.details} />
-      <section className="space-y-3">
-        <h2 className="font-semibold">Express checkout</h2>
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-          {expressWallets.map((wallet) => (
-            <button
-              className={cn("h-11 rounded-md text-sm font-semibold ring-1 transition-colors", wallet.className)}
-              disabled={pending}
-              key={wallet.label}
-              type="submit"
-            >
-              {wallet.label}
-            </button>
-          ))}
-        </div>
-      </section>
-
-      <div className="flex items-center gap-3 text-xs text-muted-foreground">
-        <span className="h-px flex-1 bg-muted" />
-        or pay another way
-        <span className="h-px flex-1 bg-muted" />
+    <form
+      className="space-y-6 rounded-xl bg-card p-5 ring-1 ring-border"
+      onSubmit={(event) => {
+        event.preventDefault();
+        startTransition(async () => {
+          setError(undefined);
+          requestId.current ??= crypto.randomUUID();
+          try {
+            const result = await startPayment({
+              purpose: "purchase",
+              requestId: requestId.current,
+              listingId,
+              pickupAt,
+              orderDetails,
+              method,
+            });
+            if (result.error) {
+              if (result.resetRequestId) requestId.current = null;
+              setError(result.error);
+            } else if (result.url) {
+              window.location.assign(result.url);
+            }
+          } catch {
+            setError("Connection interrupted. Retry this payment or check Orders before starting another.");
+          }
+        });
+      }}
+    >
+      <div className="space-y-2">
+        <h2 className="font-semibold">Payment method</h2>
+        <p className="text-xs text-muted-foreground">Test mode only. Use a Stripe test card, not a real card.</p>
       </div>
 
-      <section className="space-y-4">
-        <h2 className="font-semibold">Payment method</h2>
-
-        <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label="Payment method">
-          {methods.map(({ id, label, icon }) => (
-            <button
-              aria-checked={method === id}
+      <fieldset className="space-y-4" disabled={busy}>
+        <legend className="sr-only">Choose a payment method</legend>
+        <div className="grid grid-cols-2 gap-3">
+          {(["card", "wallet"] as const).map((value) => (
+            <label
               className={cn(
-                "flex flex-col items-start gap-1.5 rounded-lg p-3 text-left text-sm ring-1 transition-colors",
-                method === id
-                  ? "bg-primary/15 font-semibold text-foreground ring-2 ring-primary"
-                  : "bg-card text-foreground ring-border hover:bg-muted",
+                "flex cursor-pointer items-center gap-2 rounded-lg p-3 text-sm ring-1",
+                method === value ? "bg-primary/10 ring-primary" : "ring-border",
               )}
-              key={id}
-              onClick={() => setMethod(id)}
-              role="radio"
-              type="button"
+              key={value}
             >
-              {icon}
-              {label}
-            </button>
+              <input
+                checked={method === value}
+                className="accent-primary"
+                name="method"
+                onChange={() => {
+                  setMethod(value);
+                  requestId.current = null;
+                  setError(undefined);
+                }}
+                type="radio"
+                value={value}
+              />
+              {value === "card" ? (
+                <CreditCard aria-hidden="true" className="size-4" />
+              ) : (
+                <Wallet aria-hidden="true" className="size-4" />
+              )}
+              {value === "card" ? "Card" : "OwlSwipe balance"}
+            </label>
           ))}
         </div>
 
         {method === "card" ? (
-          <div className="grid grid-cols-2 gap-3">
-            <Field className="col-span-2" label="Card number">
-              <input autoComplete="off" className={inputClass} inputMode="numeric" placeholder="1234 1234 1234 1234" />
-            </Field>
-            <Field label="Expiration date">
-              <input autoComplete="off" className={inputClass} inputMode="numeric" placeholder="MM / YY" />
-            </Field>
-            <Field label="Security code">
-              <input autoComplete="off" className={inputClass} inputMode="numeric" placeholder="CVC" />
-            </Field>
-            <Field label="Country">
-              <select className={inputClass} defaultValue="US">
-                <option value="US">United States</option>
-              </select>
-            </Field>
-            <Field label="ZIP code">
-              <input autoComplete="off" className={inputClass} inputMode="numeric" placeholder="19122" />
-            </Field>
-            <label className="col-span-2 flex items-center gap-2 text-sm text-foreground">
-              <input className="size-4 accent-primary" type="checkbox" />
-              Save this card for future purchases
-            </label>
-          </div>
-        ) : null}
-
-        {method === "cashapp" ? (
-          <p className="rounded-lg bg-muted p-4 text-sm text-foreground">
-            After you click Pay, scan the QR code with Cash App (or get sent to Cash App on your phone) to approve the
-            payment.
-          </p>
-        ) : null}
-
-        {method === "balance" ? (
-          <div className="rounded-lg bg-muted p-4 text-sm">
-            <p className="flex justify-between">
-              <span className="text-muted-foreground">Available balance</span>
-              <span className="font-semibold tabular-nums">{balanceInCents === null ? "Unavailable" : formatCents(balanceInCents)}</span>
+          cardDisallowed ? (
+            <p className="rounded-lg bg-muted p-4 text-sm text-foreground">
+              Card checkout is available within four days of pickup. Choose{" "}
+              <strong>OwlSwipe balance</strong> or pick an earlier pickup slot.
             </p>
-            <p className="mt-1 flex justify-between">
-              <span className="text-muted-foreground">After this order</span>
-              <span className={cn("tabular-nums", notEnoughBalance ? "text-rose-300" : "text-foreground")}>
-                {balanceInCents === null ? "Unavailable" : formatCents(balanceInCents - totalInCents)}
-              </span>
+          ) : (
+            <p className="rounded-lg bg-muted p-4 text-sm text-muted-foreground">
+              Continue to Stripe to securely authorize your test payment. Your card is charged after you confirm
+              pickup. Card checkout is available within four days of pickup.
             </p>
-            {balanceUnavailable ? <p className="mt-3 text-muted-foreground">Your balance couldn&apos;t be loaded. Refresh the page to try again.</p> : null}
-            {notEnoughBalance ? (
-              <p className="mt-3 text-rose-300">
+          )
+        ) : (
+          <div className="space-y-2 rounded-lg bg-muted p-4 text-sm">
+            <p className="flex justify-between gap-3">
+              <span>Available balance</span>
+              <strong>{balanceInCents === null ? "Unavailable" : formatCents(balanceInCents)}</strong>
+            </p>
+            {unavailable ? (
+              <p>Your balance couldn&apos;t be loaded. Refresh the page to try again.</p>
+            ) : insufficient ? (
+              <p>
                 Not enough balance.{" "}
-                <Link className="text-primary underline hover:text-primary" href="/balance#add-funds">
+                <Link className="text-primary underline" href="/balance#add-funds">
                   Add funds
                 </Link>{" "}
-                or choose another method.
+                or pay by card.
               </p>
-            ) : null}
+            ) : (
+              <p className="text-muted-foreground">
+                {formatCents(totalInCents)} will be reserved until pickup. Cancelled or declined orders release that
+                reservation.
+              </p>
+            )}
           </div>
-        ) : null}
-      </section>
+        )}
 
-      <div className="space-y-3">
         <Button
-          className="h-12 w-full bg-primary text-base font-semibold text-foreground hover:bg-primary"
-          disabled={notEnoughBalance || balanceUnavailable || pending}
+          className="h-12 w-full"
+          disabled={busy || unavailable || insufficient || cardDisallowed}
           type="submit"
         >
-          <Lock aria-hidden="true" className="size-4" />
-          {pending ? "Placing order…" : `Pay ${formatCents(totalInCents)}`}
+          <Lock aria-hidden="true" />
+          {busy ? "Preparing payment…" : `Pay ${formatCents(totalInCents)}`}
         </Button>
-        {state.error ? (
-          <p className="rounded-md bg-rose-50 p-3 text-center text-sm text-rose-900 ring-1 ring-rose-200 dark:bg-rose-400/10 dark:text-rose-100 dark:ring-rose-400/30" role="alert">
-            {state.error}
-          </p>
-        ) : null}
-        <p className="text-center text-xs text-muted-foreground">
-          Payments aren&apos;t connected yet: placing the order sends it to the seller without charging you.
+      </fieldset>
+
+      {error ? (
+        <p className="text-sm text-destructive" role="alert">
+          {error}
         </p>
-      </div>
+      ) : null}
+
+      <p className="text-xs text-muted-foreground">
+        Card details are entered on Stripe. OwlSwipe never receives your card number.
+      </p>
     </form>
   );
 }

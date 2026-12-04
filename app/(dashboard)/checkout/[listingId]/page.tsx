@@ -3,7 +3,6 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import { placeOrder } from "@/app/(dashboard)/checkout/actions";
 import { CheckoutForm } from "@/components/checkout/checkout-form";
 import { swipeStyles } from "@/components/marketplace/listing-card";
 import { RestaurantLogo } from "@/components/marketplace/restaurant-logo";
@@ -20,6 +19,8 @@ import { getRestaurant } from "@/lib/restaurants";
 import { cn, formatCents } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Checkout" };
+
+const CARD_CHECKOUT_WINDOW_MS = 4 * 24 * 60 * 60 * 1000;
 
 type Props = {
   params: Promise<{ listingId: string }>;
@@ -39,6 +40,7 @@ export default async function CheckoutPage({ params, searchParams }: Props) {
   const wallet = await getWalletSnapshot();
   const style = swipeStyles[listing.swipeCount === 2 ? 2 : 1];
   const backHref = `/marketplace/${restaurant.slug}` as const;
+  const cardCheckoutAllowed = slot ? slot.getTime() <= now.getTime() + CARD_CHECKOUT_WINDOW_MS : true;
 
   return (
     <div className="space-y-6">
@@ -116,7 +118,7 @@ export default async function CheckoutPage({ params, searchParams }: Props) {
 
             <div className="space-y-2 rounded-lg bg-muted p-3 text-xs text-foreground">
               <p className="flex items-center gap-1.5 font-medium text-foreground">
-                <ShieldCheck aria-hidden="true" className="size-4 text-emerald-300" />
+                <ShieldCheck aria-hidden="true" className="size-4 text-emerald-500 dark:text-emerald-300" />
                 Payment held until pickup
               </p>
               <ol className="list-decimal space-y-1 pl-4">
@@ -128,9 +130,11 @@ export default async function CheckoutPage({ params, searchParams }: Props) {
           </aside>
 
           <CheckoutForm
-            action={placeOrder}
             balanceInCents={wallet?.availableInCents ?? null}
-            order={{ listingId: listing.id, pickup: first(query.pickup) ?? "", details: order }}
+            cardCheckoutAllowed={cardCheckoutAllowed}
+            listingId={listing.id}
+            orderDetails={order}
+            pickupAt={slot.toISOString()}
             totalInCents={listing.totalPriceInCents}
           />
         </div>

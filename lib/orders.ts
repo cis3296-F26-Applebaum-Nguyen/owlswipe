@@ -20,6 +20,11 @@ export function isDeclineReason(value: unknown): value is DeclineReason {
   return declineReasons.some((option) => option.value === value);
 }
 
+/** The GrubHub order number and the name the order is under, for the buyer at the counter. */
+export type PickupDetails = { orderNumber: string; name: string };
+
+export const PICKUP_DETAIL_MAX_LENGTH = 40;
+
 export type OrderRequest = {
   id: string;
   listingId: string;
@@ -42,13 +47,16 @@ export type OrderRequest = {
   declineNote?: string;
   /** What the seller sends once they place the GrubHub order. */
   pickupDetails?: PickupDetails;
+  /** Legacy free-text pickup note if set before structured pickup details. */
+  pickupReference?: string;
+  paymentId?: string;
+  paymentStatus?: string;
   createdAt: string;
 };
 
-/** The GrubHub order number and the name the order is under, for the buyer at the counter. */
-export type PickupDetails = { orderNumber: string; name: string };
-
-export const PICKUP_DETAIL_MAX_LENGTH = 40;
+export function hasPickupDetails(order: Pick<OrderRequest, "pickupDetails" | "pickupReference">) {
+  return Boolean(order.pickupDetails || order.pickupReference?.trim());
+}
 
 export function declineReasonLabel(reason: DeclineReason) {
   return declineReasons.find((option) => option.value === reason)?.label ?? "Declined";
@@ -68,14 +76,14 @@ export function orderRole(order: OrderRequest, userId: string): "sold" | "bought
 
 /**
  * Splits the signed-in user's orders into the sections of the Orders page. Lists keep the
- * query's order (newest first).
+ * query's order (newest first). Sellers only see orders once payment is authorized.
  */
 export function groupOrders(orders: OrderRequest[], userId: string) {
   const active = orders.filter((order) => !isFinishedOrder(order.status));
   return {
     /** Orders on the user's listings that are still in progress: new requests and accepted ones. */
-    sold: active.filter((order) => order.sellerId === userId),
-    /** The user's purchases that are still in progress. */
+    sold: active.filter((order) => order.sellerId === userId && order.status !== "payment_pending"),
+    /** The user's purchases that are still in progress, including unfinished checkouts. */
     bought: active.filter((order) => order.buyerId === userId),
     /** Finished orders, sold and bought. */
     past: orders.filter(
@@ -103,8 +111,8 @@ export type ChatMessage = {
 /** Label and colors for each status, shared by the Orders page, past orders and invoices. */
 export const orderStatusStyles: Record<OrderStatus, { label: string; className: string }> = {
   payment_pending: {
-    label: "Payment pending",
-    className: "bg-slate-100 dark:bg-white/10 text-slate-700 dark:text-slate-200 ring-slate-200 dark:ring-white/15",
+    label: "Awaiting payment",
+    className: "bg-muted text-muted-foreground ring-border",
   },
   awaiting_seller: {
     label: "Waiting for seller",
@@ -123,11 +131,11 @@ export const orderStatusStyles: Record<OrderStatus, { label: string; className: 
     className: "bg-rose-50 dark:bg-rose-400/10 text-rose-800 dark:text-rose-200 ring-rose-200 dark:ring-rose-400/30",
   },
   cancelled: {
-    label: "Canceled",
-    className: "bg-slate-100 dark:bg-white/10 text-slate-700 dark:text-slate-200 ring-slate-200 dark:ring-white/15",
+    label: "Cancelled",
+    className: "bg-muted text-muted-foreground ring-border",
   },
   reported: {
-    label: "Reported",
+    label: "Problem reported",
     className: "bg-rose-50 dark:bg-rose-400/10 text-rose-800 dark:text-rose-200 ring-rose-200 dark:ring-rose-400/30",
   },
 };

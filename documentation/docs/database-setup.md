@@ -170,25 +170,37 @@ earnings, and filterable transaction history. New accounts start at zero; a fail
 query shows an unavailable state instead of a false zero balance. Reads use the
 user's session and row level security, with pagination to include older payments.
 
-For the current wallet ledger, succeeded deposits, sales, and refunds add funds;
-succeeded purchases and cash-outs subtract funds. Pending purchases and cash-outs
+For the wallet ledger, succeeded deposits, sales, and wallet refunds add funds;
+succeeded wallet purchases, cash-outs, and reversals subtract funds. Pending wallet purchases and cash-outs
 reserve funds, pending sales count as pending earnings, and pending deposits/refunds
 are not spendable. Failed entries have no effect. A payment should change status on
 the same row rather than create a second entry for the same operation.
 
-**Stripe integration boundary:** this calculation treats payment entries as wallet
-movements. Before adding direct card purchases, distinguish external payments from
-wallet movements in the schema and calculation; a purchase paid directly by card
-must not also debit the wallet, and a refund to that card must not credit it.
+**Stripe migration:** apply `supabase/migrations/20261203000000_stripe_payments.sql`
+once after all earlier migrations. After `20261204000000_order_chat.sql` is also applied,
+apply `supabase/migrations/20261205000000_stripe_order_chat_bridge.sql` once so buyer
+pickup confirmation recognizes structured `grubhub_order_number`/`pickup_name` details
+and sellers cannot cancel `payment_pending` checkouts. It adds `payment_sessions`, a `funding_source`
+and operation reference on `payments`, pickup details on `orders`, and server-only
+transaction functions. Direct card purchases/refunds have `funding_source = 'card'`
+and never change wallet balances. Deposits, seller earnings, and payment reversals
+are wallet movements. The migration preserves existing records as wallet entries.
 The displayed balance is informational; future debit operations must validate funds
 transactionally in the database rather than trust a browser value or this read.
 
-Orders and the Orders page still use sample data. Add funds and Cash out are visibly
-disabled until payments are implemented. Nothing processes Stripe payments, releases
-seller funds, or implements refunds yet. A future reservation operation must insert the order and mark the
-listing `sold_out` in one transaction; the one-active-order index already stops a
-bundle from being sold twice. Payment
-confirmation and wallet updates must also be transactional and safe to retry.
+Orders now come from Supabase. Checkout reserves the listing and creates the order
+in one transaction. Wallet reservations serialize by buyer to prevent overspending.
+Card purchases use manual capture through Stripe-hosted Checkout; deposits capture
+immediately. Signed webhooks retrieve current Stripe state and apply repeatable,
+transactional updates. Seller decisions and buyer pickup confirmation are checked
+by the database functions before privileged changes. Refund events reverse deposits
+or earnings without crediting a wallet for a refund sent directly to a card.
+
+Payment sessions are readable only by the payer or the order's seller, and only the
+trusted backend may write them or call payment functions. The application sends no
+card numbers to Supabase. All money movement is test-only; Cash out stays disabled.
+See the repository README's **Stripe test payments** section for local webhook
+setup, hosted settings, two-account testing, and remaining operational limitations.
 
 ## References
 

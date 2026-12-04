@@ -8,7 +8,8 @@ export type WalletTransactionType =
   | "purchase"
   | "sale"
   | "refund"
-  | "cash_out";
+  | "cash_out"
+  | "reversal";
 
 export type WalletTransaction = {
   id: string;
@@ -16,6 +17,8 @@ export type WalletTransaction = {
   type: WalletTransactionType;
   status: "pending" | "succeeded" | "failed";
   orderId: string | null;
+  fundingSource?: "wallet" | "card";
+  paymentId?: string;
   createdAt: string;
 };
 

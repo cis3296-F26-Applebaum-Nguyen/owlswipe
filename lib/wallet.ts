@@ -6,6 +6,7 @@ export const transactionLabels: Record<WalletTransactionType, string> = {
   sale: "Swipe earnings",
   refund: "Purchase refund",
   cash_out: "Cash out",
+  reversal: "Payment reversal",
 };
 
 export function isWalletCredit(type: WalletTransactionType) {
@@ -13,9 +14,8 @@ export function isWalletCredit(type: WalletTransactionType) {
 }
 
 /**
- * Payments currently form the wallet ledger: purchases/cash-outs debit it;
- * deposits/sales/refunds credit it. Future direct card payments must be kept
- * separate from wallet movements, not inserted as wallet purchase/refund rows.
+ * Wallet purchases/cash-outs debit it; deposits/sales/refunds credit it.
+ * Direct card purchases are history entries, not wallet movements.
  * Pending debits reserve funds; pending credits are never spendable.
  */
 export function walletSnapshot(transactions: WalletTransaction[]): WalletSnapshot {
@@ -23,6 +23,7 @@ export function walletSnapshot(transactions: WalletTransaction[]): WalletSnapsho
   let pendingInCents = 0;
 
   for (const transaction of transactions) {
+    if (transaction.fundingSource === "card") continue;
     if (transaction.status === "failed") continue;
     const credit = isWalletCredit(transaction.type);
     if (transaction.status === "succeeded") {

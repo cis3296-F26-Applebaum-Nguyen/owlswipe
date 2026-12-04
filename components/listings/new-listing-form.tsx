@@ -113,14 +113,14 @@ export function NewListingForm({ restaurant, now: renderedAt }: Props) {
         </p>
         <div className="flex flex-wrap gap-2">
           <Button asChild >
-            <Link href="/listings/new">Sell another swipe</Link>
+            <Link href="/orders#active-listings">Manage your listings</Link>
           </Button>
           <Button
             asChild
             className="bg-transparent"
             variant="outline"
           >
-            <Link href={`/marketplace/${restaurant.slug}`}>See {restaurant.name} listings</Link>
+            <Link href="/listings/new">Sell another swipe</Link>
           </Button>
         </div>
       </div>

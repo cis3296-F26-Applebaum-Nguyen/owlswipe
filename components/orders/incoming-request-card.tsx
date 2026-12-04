@@ -1,9 +1,11 @@
 "use client";
 
 import { Check, Clock, X } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 
 import { acceptOrder, declineOrder, type RespondState } from "@/app/(dashboard)/orders/actions";
+import { updateOrder } from "@/app/(dashboard)/payments/actions";
 import { MessageButton } from "@/components/orders/order-chat";
 import { PickupDetailsForm } from "@/components/orders/pickup-details";
 import { Button } from "@/components/ui/button";
@@ -31,20 +33,33 @@ type Props = {
  * they send the GrubHub order details and can chat with the buyer.
  */
 export function IncomingRequestCard({ request, userId, restaurantName, pickupLabel }: Props) {
+  const router = useRouter();
   const status = request.status;
+  const settling = request.paymentStatus === "capturing" || request.paymentStatus === "cancelling";
   const [declining, setDeclining] = useState(false);
   const [reason, setReason] = useState<DeclineReason>();
   const [note, setNote] = useState("");
   const [error, setError] = useState<string>();
   const [pending, startTransition] = useTransition();
 
-  // The page reloads the order from the database after a successful response.
   function respond(action: () => Promise<RespondState>) {
     setError(undefined);
     startTransition(async () => {
-      const result = await action();
-      if (result.error) setError(result.error);
-      else setDeclining(false);
+      try {
+        const result = await action();
+        if (result.error) setError(result.error);
+        else setDeclining(false);
+        router.refresh();
+      } catch {
+        setError("Connection interrupted. Refresh and retry this action.");
+      }
+    });
+  }
+
+  function cancelOrder() {
+    respond(async () => {
+      const result = await updateOrder({ orderId: request.id, action: "cancel" });
+      return result.error ? { error: result.error } : {};
     });
   }
 
@@ -63,12 +78,14 @@ export function IncomingRequestCard({ request, userId, restaurantName, pickupLab
             {request.buyerName ? ` · for ${request.buyerName}` : null}
           </p>
         </div>
-        {status === "awaiting_seller" ? null : (
+        {status === "awaiting_seller" && !settling ? null : (
           <span
             className={`rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ${orderStatusStyles[status].className}`}
           >
-            {orderStatusStyles[status].label}
-            {status === "declined" && request.declineReason ? ` · ${declineReasonLabel(request.declineReason)}` : ""}
+            {settling ? "Payment updating" : orderStatusStyles[status].label}
+            {!settling && status === "declined" && request.declineReason
+              ? ` · ${declineReasonLabel(request.declineReason)}`
+              : ""}
           </span>
         )}
       </div>
@@ -82,80 +99,123 @@ export function IncomingRequestCard({ request, userId, restaurantName, pickupLab
         </p>
       </div>
 
-      {status === "awaiting_seller" && !declining ? (
-        <div className="flex gap-2">
-          <Button disabled={pending} onClick={() => respond(() => acceptOrder(request.id))}>
-            <Check aria-hidden="true" />
-            Accept
-          </Button>
-          <Button disabled={pending} onClick={() => setDeclining(true)} variant="outline">
-            <X aria-hidden="true" />
-            Decline
-          </Button>
+      {status === "reported" ? (
+        <p className="text-sm text-muted-foreground">
+          A problem was reported. Payment completion is paused. Contact the buyer or the project team; you can cancel
+          below to release the payment hold.
+        </p>
+      ) : null}
+
+      {settling ? (
+        <div className="space-y-2">
+          <p className="text-sm text-muted-foreground">The request was saved. Payment is updating.</p>
+          {request.paymentStatus === "cancelling" ? (
+            <Button disabled={pending} onClick={cancelOrder} variant="outline">
+              Retry payment update
+            </Button>
+          ) : null}
         </div>
-      ) : null}
-
-      {status === "awaiting_seller" && declining ? (
-        <form
-          className="space-y-3 rounded-lg bg-muted p-3"
-          onSubmit={(event) => {
-            event.preventDefault();
-            if (reason) respond(() => declineOrder(request.id, reason, note));
-          }}
-        >
-          <fieldset className="space-y-2">
-            <legend className="mb-2 text-sm font-medium">Why are you declining?</legend>
-            {declineReasons.map((option) => (
-              <label className="flex items-center gap-2 text-sm text-foreground" key={option.value}>
-                <input
-                  checked={reason === option.value}
-                  className="size-4 accent-primary"
-                  name={`reason-${request.id}`}
-                  onChange={() => setReason(option.value)}
-                  type="radio"
-                />
-                {option.label}
-              </label>
-            ))}
-          </fieldset>
-          <label className="grid gap-1.5 text-sm">
-            <span className="text-foreground">
-              Note to the buyer <span className="text-muted-foreground">(optional)</span>
-            </span>
-            <textarea
-              className="min-h-16 rounded-md bg-card p-2.5 text-sm ring-1 ring-input placeholder:text-muted-foreground/70 focus:outline-none focus:ring-2 focus:ring-ring"
-              maxLength={DECLINE_NOTE_MAX_LENGTH}
-              onChange={(event) => setNote(event.target.value)}
-              placeholder="e.g. Large lemonade puts it over. Medium would fit."
-              value={note}
-            />
-          </label>
-          <p className="text-xs text-muted-foreground">The buyer&apos;s payment hold is released when you decline.</p>
-          <div className="flex gap-2">
-            <Button className="bg-destructive text-white hover:bg-destructive/90" disabled={!reason || pending} type="submit">
-              Decline order
-            </Button>
-            <Button
-              className="text-foreground hover:bg-muted hover:text-foreground"
-              onClick={() => setDeclining(false)}
-              type="button"
-              variant="ghost"
-            >
-              Cancel
-            </Button>
-          </div>
-        </form>
-      ) : null}
-
-      {status === "confirmed" ? (
+      ) : (
         <>
-          <PickupDetailsForm current={request.pickupDetails} orderId={request.id} />
-          <MessageButton
-            chat={{ orderId: request.id, otherParty: "buyer", canSend: true, restaurantName, pickupLabel }}
-            userId={userId}
-          />
+          {status === "awaiting_seller" && !declining ? (
+            <div className="flex flex-wrap gap-2">
+              <Button disabled={pending} onClick={() => respond(() => acceptOrder(request.id))}>
+                <Check aria-hidden="true" />
+                Accept
+              </Button>
+              <Button disabled={pending} onClick={() => setDeclining(true)} variant="outline">
+                <X aria-hidden="true" />
+                Decline
+              </Button>
+            </div>
+          ) : null}
+
+          {status === "awaiting_seller" && declining ? (
+            <form
+              className="space-y-3 rounded-lg bg-muted p-3"
+              onSubmit={(event) => {
+                event.preventDefault();
+                if (reason) respond(() => declineOrder(request.id, reason, note));
+              }}
+            >
+              <fieldset className="space-y-2">
+                <legend className="mb-2 text-sm font-medium">Why are you declining?</legend>
+                {declineReasons.map((option) => (
+                  <label className="flex items-center gap-2 text-sm text-foreground" key={option.value}>
+                    <input
+                      checked={reason === option.value}
+                      className="size-4 accent-primary"
+                      name={`reason-${request.id}`}
+                      onChange={() => setReason(option.value)}
+                      type="radio"
+                    />
+                    {option.label}
+                  </label>
+                ))}
+              </fieldset>
+              <label className="grid gap-1.5 text-sm">
+                <span className="text-foreground">
+                  Note to the buyer <span className="text-muted-foreground">(optional)</span>
+                </span>
+                <textarea
+                  className="min-h-16 rounded-md bg-card p-2.5 text-sm ring-1 ring-input placeholder:text-muted-foreground/70 focus:outline-none focus:ring-2 focus:ring-ring"
+                  maxLength={DECLINE_NOTE_MAX_LENGTH}
+                  onChange={(event) => setNote(event.target.value)}
+                  placeholder="e.g. Large lemonade puts it over. Medium would fit."
+                  value={note}
+                />
+              </label>
+              <p className="text-xs text-muted-foreground">
+                The buyer&apos;s payment hold is released when you decline.
+              </p>
+              <div className="flex gap-2">
+                <Button
+                  className="bg-destructive text-white hover:bg-destructive/90"
+                  disabled={!reason || pending}
+                  type="submit"
+                >
+                  Decline order
+                </Button>
+                <Button
+                  className="text-foreground hover:bg-muted hover:text-foreground"
+                  onClick={() => setDeclining(false)}
+                  type="button"
+                  variant="ghost"
+                >
+                  Cancel
+                </Button>
+              </div>
+            </form>
+          ) : null}
+
+          {status === "confirmed" ? (
+            <>
+              <PickupDetailsForm current={request.pickupDetails} orderId={request.id} />
+              <div className="flex flex-wrap items-center gap-2">
+                <MessageButton
+                  chat={{ orderId: request.id, otherParty: "buyer", canSend: true, restaurantName, pickupLabel }}
+                  userId={userId}
+                />
+                <Button disabled={pending} onClick={cancelOrder} variant="ghost">
+                  Cancel order and release payment
+                </Button>
+              </div>
+            </>
+          ) : null}
+
+          {status === "reported" ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <MessageButton
+                chat={{ orderId: request.id, otherParty: "buyer", canSend: false, restaurantName, pickupLabel }}
+                userId={userId}
+              />
+              <Button disabled={pending} onClick={cancelOrder} variant="outline">
+                Cancel order and release payment
+              </Button>
+            </div>
+          ) : null}
         </>
-      ) : null}
+      )}
 
       {error ? (
         <p className="text-sm text-destructive" role="alert">
