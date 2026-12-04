@@ -1,8 +1,9 @@
 "use client";
 
 import { Check, Clock, X } from "lucide-react";
-import { useState } from "react";
+import { useState, useTransition } from "react";
 
+import { acceptOrder, declineOrder, type RespondState } from "@/app/(dashboard)/orders/actions";
 import { Button } from "@/components/ui/button";
 import {
   DECLINE_NOTE_MAX_LENGTH,
@@ -10,6 +11,7 @@ import {
   declineReasonLabel,
   declineReasons,
   type OrderRequest,
+  orderStatusStyles,
 } from "@/lib/orders";
 import { formatCents } from "@/lib/utils";
 
@@ -20,13 +22,24 @@ type Props = {
   pickupLabel: string;
 };
 
-// TODO: Accept/decline only changes local state. Once orders are in Supabase, save the
-// decision with a server action, and release the Stripe hold when an order is declined.
+/** An order on one of the seller's listings. Accept and decline are saved to the database. */
 export function IncomingRequestCard({ request, restaurantName, pickupLabel }: Props) {
-  const [status, setStatus] = useState(request.status);
+  const status = request.status;
   const [declining, setDeclining] = useState(false);
   const [reason, setReason] = useState<DeclineReason>();
   const [note, setNote] = useState("");
+  const [error, setError] = useState<string>();
+  const [pending, startTransition] = useTransition();
+
+  // The page reloads the order from the database after a successful response.
+  function respond(action: () => Promise<RespondState>) {
+    setError(undefined);
+    startTransition(async () => {
+      const result = await action();
+      if (result.error) setError(result.error);
+      else setDeclining(false);
+    });
+  }
 
   const swipes = `${request.swipeCount} ${request.swipeCount === 1 ? "swipe" : "swipes"}`;
 
@@ -39,18 +52,18 @@ export function IncomingRequestCard({ request, restaurantName, pickupLabel }: Pr
           </p>
           <p className="mt-1 flex items-center gap-1.5 text-sm text-muted-foreground">
             <Clock aria-hidden="true" className="size-3.5" />
-            {pickupLabel} · for {request.buyerFirstName}
+            {pickupLabel}
+            {request.buyerName ? ` · for ${request.buyerName}` : null}
           </p>
         </div>
-        {status === "accepted" ? (
-          <span className="rounded-full bg-emerald-50 dark:bg-emerald-400/10 px-2.5 py-1 text-xs font-semibold text-emerald-800 dark:text-emerald-200 ring-1 ring-emerald-200 dark:ring-emerald-400/30">
-            Accepted
+        {status === "awaiting_seller" ? null : (
+          <span
+            className={`rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ${orderStatusStyles[status].className}`}
+          >
+            {orderStatusStyles[status].label}
+            {status === "declined" && request.declineReason ? ` · ${declineReasonLabel(request.declineReason)}` : ""}
           </span>
-        ) : status === "declined" ? (
-          <span className="rounded-full bg-rose-50 dark:bg-rose-400/10 px-2.5 py-1 text-xs font-semibold text-rose-800 dark:text-rose-200 ring-1 ring-rose-200 dark:ring-rose-400/30">
-            Declined{reason ? ` · ${declineReasonLabel(reason)}` : ""}
-          </span>
-        ) : null}
+        )}
       </div>
 
       <div>
@@ -64,14 +77,11 @@ export function IncomingRequestCard({ request, restaurantName, pickupLabel }: Pr
 
       {status === "awaiting_seller" && !declining ? (
         <div className="flex gap-2">
-          <Button onClick={() => setStatus("accepted")}>
+          <Button disabled={pending} onClick={() => respond(() => acceptOrder(request.id))}>
             <Check aria-hidden="true" />
             Accept
           </Button>
-          <Button
-            variant="outline"
-            onClick={() => setDeclining(true)}
-          >
+          <Button disabled={pending} onClick={() => setDeclining(true)} variant="outline">
             <X aria-hidden="true" />
             Decline
           </Button>
@@ -83,7 +93,7 @@ export function IncomingRequestCard({ request, restaurantName, pickupLabel }: Pr
           className="space-y-3 rounded-lg bg-muted p-3"
           onSubmit={(event) => {
             event.preventDefault();
-            if (reason) setStatus("declined");
+            if (reason) respond(() => declineOrder(request.id, reason, note));
           }}
         >
           <fieldset className="space-y-2">
@@ -115,7 +125,7 @@ export function IncomingRequestCard({ request, restaurantName, pickupLabel }: Pr
           </label>
           <p className="text-xs text-muted-foreground">The buyer&apos;s payment hold is released when you decline.</p>
           <div className="flex gap-2">
-            <Button className="bg-destructive text-white hover:bg-destructive/90" disabled={!reason} type="submit">
+            <Button className="bg-destructive text-white hover:bg-destructive/90" disabled={!reason || pending} type="submit">
               Decline order
             </Button>
             <Button
@@ -130,8 +140,17 @@ export function IncomingRequestCard({ request, restaurantName, pickupLabel }: Pr
         </form>
       ) : null}
 
-      {status === "declined" && note.trim() ? (
-        <p className="text-xs text-muted-foreground">Your note: {note.trim()}</p>
+      {status === "confirmed" ? (
+        <p className="text-xs text-muted-foreground">
+          At the pickup time, place this order in GrubHub with your swipes and send the buyer the order number and
+          name.
+        </p>
+      ) : null}
+
+      {error ? (
+        <p className="text-sm text-destructive" role="alert">
+          {error}
+        </p>
       ) : null}
     </li>
   );

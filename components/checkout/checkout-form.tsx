@@ -2,12 +2,13 @@
 
 import { CreditCard, DollarSign, Lock, Wallet } from "lucide-react";
 import Link from "next/link";
-import { type FormEvent, type ReactNode, useState } from "react";
+import { type ReactNode, useActionState, useState } from "react";
 
+import type { PlaceOrderState } from "@/app/(dashboard)/checkout/actions";
 import { Button } from "@/components/ui/button";
 import { cn, formatCents } from "@/lib/utils";
 
-// TODO(stripe): This is a layout only. Once there's a publishable key and a
+// Pay places the order (see placeOrder). TODO(stripe): No payment is collected yet. Once there's a publishable key and a
 // PaymentIntent route (capture_method: "manual", so the charge is held until pickup),
 // replace the express buttons with Stripe's Express Checkout Element and the
 // card fields with the Payment Element. Never collect raw card numbers in our own inputs.
@@ -41,28 +42,35 @@ function Field({ label, children, className }: { label: string; children: ReactN
   );
 }
 
-export function CheckoutForm({ totalInCents, balanceInCents }: { totalInCents: number; balanceInCents: number | null }) {
+type Props = {
+  totalInCents: number;
+  balanceInCents: number | null;
+  /** What's being bought, sent with the form and checked again on the server. */
+  order: { listingId: string; pickup: string; details: string };
+  /** The placeOrder server action, passed in by the page. */
+  action: (previous: PlaceOrderState, formData: FormData) => Promise<PlaceOrderState>;
+};
+
+export function CheckoutForm({ totalInCents, balanceInCents, order, action }: Props) {
   const [method, setMethod] = useState<Method>("card");
-  const [notice, setNotice] = useState<string>();
+  const [state, formAction, pending] = useActionState(action, {});
   const notEnoughBalance = method === "balance" && balanceInCents !== null && balanceInCents < totalInCents;
   const balanceUnavailable = method === "balance" && balanceInCents === null;
 
-  function pay(event?: FormEvent) {
-    event?.preventDefault();
-    setNotice("Payments aren't connected yet. This checkout is a preview until Stripe is set up.");
-  }
-
   return (
-    <form className="space-y-6 rounded-xl bg-card p-5 ring-1 ring-border" onSubmit={pay}>
+    <form action={formAction} className="space-y-6 rounded-xl bg-card p-5 ring-1 ring-border">
+      <input name="listingId" type="hidden" value={order.listingId} />
+      <input name="pickup" type="hidden" value={order.pickup} />
+      <input name="order" type="hidden" value={order.details} />
       <section className="space-y-3">
         <h2 className="font-semibold">Express checkout</h2>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
           {expressWallets.map((wallet) => (
             <button
               className={cn("h-11 rounded-md text-sm font-semibold ring-1 transition-colors", wallet.className)}
+              disabled={pending}
               key={wallet.label}
-              onClick={() => pay()}
-              type="button"
+              type="submit"
             >
               {wallet.label}
             </button>
@@ -90,10 +98,7 @@ export function CheckoutForm({ totalInCents, balanceInCents }: { totalInCents: n
                   : "bg-card text-foreground ring-border hover:bg-muted",
               )}
               key={id}
-              onClick={() => {
-                setMethod(id);
-                setNotice(undefined);
-              }}
+              onClick={() => setMethod(id)}
               role="radio"
               type="button"
             >
@@ -165,19 +170,19 @@ export function CheckoutForm({ totalInCents, balanceInCents }: { totalInCents: n
       <div className="space-y-3">
         <Button
           className="h-12 w-full bg-primary text-base font-semibold text-foreground hover:bg-primary"
-          disabled={notEnoughBalance || balanceUnavailable}
+          disabled={notEnoughBalance || balanceUnavailable || pending}
           type="submit"
         >
           <Lock aria-hidden="true" className="size-4" />
-          Pay {formatCents(totalInCents)}
+          {pending ? "Placing order…" : `Pay ${formatCents(totalInCents)}`}
         </Button>
-        {notice ? (
-          <p aria-live="polite" className="rounded-md bg-amber-50 dark:bg-amber-400/10 p-3 text-center text-sm text-amber-900 dark:text-amber-100 ring-1 ring-amber-200 dark:ring-amber-400/30">
-            {notice}
+        {state.error ? (
+          <p className="rounded-md bg-rose-50 p-3 text-center text-sm text-rose-900 ring-1 ring-rose-200 dark:bg-rose-400/10 dark:text-rose-100 dark:ring-rose-400/30" role="alert">
+            {state.error}
           </p>
         ) : null}
         <p className="text-center text-xs text-muted-foreground">
-          Payments are processed securely by Stripe. OwlSwipe never sees your full card number.
+          Payments aren&apos;t connected yet: placing the order sends it to the seller without charging you.
         </p>
       </div>
     </form>

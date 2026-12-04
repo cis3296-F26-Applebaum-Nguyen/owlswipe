@@ -8,7 +8,7 @@ import {
     formatPerSwipeFromCents,
     type OrderInvoiceItem,
 } from "@/lib/invoices";
-import { declineReasonLabel } from "@/lib/orders";
+import { declineReasonLabel, orderStatusStyles } from "@/lib/orders";
 import { cn, formatCents } from "@/lib/utils";
 
 type Props = {
@@ -16,29 +16,12 @@ type Props = {
     onClose: () => void;
 };
 
-const modalStatusStyles: Record<
-    OrderInvoiceItem["request"]["status"],
-    { label: string; className: string }
-    > = {
-    awaiting_seller: {
-        label: "Waiting for seller",
-        className: "bg-amber-400/15 text-amber-200 ring-amber-400/30",
-    },
-    accepted: {
-        label: "Accepted",
-        className: "bg-emerald-400/15 text-emerald-200 ring-emerald-400/30",
-    },
-    declined: {
-        label: "Declined",
-        className: "bg-rose-400/15 text-rose-200 ring-rose-400/30",
-    },
-};
 
 export function InvoiceDetailModal({ item, onClose }: Props) {
     if (!item) return null;
 
     const { invoiceNumber, pickupLabel, restaurantName, request } = item;
-    const status = modalStatusStyles[request.status];
+    const status = orderStatusStyles[request.status];
     const swipes = `${request.swipeCount} ${request.swipeCount === 1 ? "swipe" : "swipes"}`;
 
     return (

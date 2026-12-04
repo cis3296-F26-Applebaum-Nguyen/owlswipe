@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import { placeOrder } from "@/app/(dashboard)/checkout/actions";
 import { CheckoutForm } from "@/components/checkout/checkout-form";
 import { swipeStyles } from "@/components/marketplace/listing-card";
 import { RestaurantLogo } from "@/components/marketplace/restaurant-logo";
@@ -126,7 +127,12 @@ export default async function CheckoutPage({ params, searchParams }: Props) {
             </div>
           </aside>
 
-          <CheckoutForm balanceInCents={wallet?.availableInCents ?? null} totalInCents={listing.totalPriceInCents} />
+          <CheckoutForm
+            action={placeOrder}
+            balanceInCents={wallet?.availableInCents ?? null}
+            order={{ listingId: listing.id, pickup: first(query.pickup) ?? "", details: order }}
+            totalInCents={listing.totalPriceInCents}
+          />
         </div>
       )}
     </div>
