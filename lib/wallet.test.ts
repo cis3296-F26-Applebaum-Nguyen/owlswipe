@@ -64,4 +64,12 @@ describe("wallet accounting", () => {
   it("doesn't hide a ledger deficit by silently clamping it to zero", () => {
     expect(walletSnapshot([payment("purchase", "succeeded", 500)]).availableInCents).toBe(-500);
   });
+
+  it("subtracts succeeded and pending payment reversals from available balance", () => {
+    expect(walletSnapshot([
+      payment("deposit", "succeeded", 1000),
+      payment("purchase", "succeeded", 800),
+      payment("reversal", "succeeded", 500),
+    ])).toEqual({ availableInCents: -300, pendingInCents: 0 });
+  });
 });

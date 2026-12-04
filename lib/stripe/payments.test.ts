@@ -1,6 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type Stripe from "stripe";
-import { ensureCheckout, finishPaymentOperation, paymentRpc, reconcileIntent, validateIntent, type PaymentSession } from "@/lib/stripe/payments";
+import {
+  ensureCheckout,
+  EXPIRED_AUTHORIZATION_ERROR,
+  finishPaymentOperation,
+  paymentRpc,
+  reconcileIntent,
+  validateIntent,
+  type PaymentSession,
+} from "@/lib/stripe/payments";
 
 const mocks = vi.hoisted(() => ({ create: vi.fn(), retrieve: vi.fn(), rpc: vi.fn(), single: vi.fn(), checkout: vi.fn(), expire: vi.fn(), capture: vi.fn(), cancel: vi.fn() }));
 vi.mock("server-only", () => ({}));
@@ -118,5 +126,14 @@ describe("Stripe payment orchestration", () => {
   it("propagates a DB failure so the webhook can request a retry", async () => {
     mocks.rpc.mockResolvedValue({ data: null, error: { message: "Database unavailable" } });
     await expect(reconcileIntent(intent.id)).rejects.toThrow("Database unavailable");
+  });
+
+  it("reconciles and throws a clear error when a card authorization expired before capture", async () => {
+    const capturing = { ...op, status: "capturing" as const, intent_id: intent.id };
+    mocks.retrieve.mockResolvedValue({ ...intent, status: "canceled" });
+    mocks.single.mockResolvedValue({ data: capturing, error: null });
+    await expect(finishPaymentOperation(capturing)).rejects.toThrow(EXPIRED_AUTHORIZATION_ERROR);
+    expect(mocks.capture).not.toHaveBeenCalled();
+    expect(mocks.rpc).toHaveBeenCalledWith("payment_sync", expect.objectContaining({ p_state: "cancelled" }));
   });
 });

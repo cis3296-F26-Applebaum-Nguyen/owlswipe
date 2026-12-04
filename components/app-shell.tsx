@@ -4,15 +4,40 @@ import type { ReactNode } from "react";
 
 import { signOut } from "@/app/(auth)/login/actions";
 import { AppNavigation } from "@/components/app-navigation";
+import { type ChatMenuItem, ChatsMenu } from "@/components/chats-menu";
 import { BrandLogo } from "@/components/brand-logo";
 import { SiteFooter } from "@/components/site-footer";
 import { Button } from "@/components/ui/button";
 import { getCurrentUser } from "@/lib/auth/current-user";
+import { getMyChats } from "@/lib/data/order-chat";
 import { getWalletSnapshot } from "@/lib/data/wallet";
+import { formatPickupSlot } from "@/lib/marketplace";
+import { getRestaurant } from "@/lib/restaurants";
 import { formatCents } from "@/lib/utils";
+
+/** The signed-in user's chats for the header, or null if they couldn't be loaded. */
+async function loadChats(userId: string): Promise<ChatMenuItem[] | null> {
+  try {
+    const now = new Date();
+    return (await getMyChats(userId)).map((chat) => ({
+      orderId: chat.orderId,
+      role: chat.role,
+      otherParty: chat.role === "sold" ? "buyer" : "seller",
+      canSend: chat.canSend,
+      restaurantName: getRestaurant(chat.restaurantSlug)?.name ?? chat.restaurantSlug,
+      pickupLabel: formatPickupSlot(new Date(chat.pickupAt), now),
+      lastMessage: chat.lastMessage,
+    }));
+  } catch (error) {
+    // The rest of the page still works without the chat list.
+    console.error(error);
+    return null;
+  }
+}
 
 export async function AppShell({ children }: Readonly<{ children: ReactNode }>) {
   const [user, wallet] = await Promise.all([getCurrentUser(), getWalletSnapshot()]);
+  const chats = user ? await loadChats(user.id) : null;
 
   return (
     <div className="flex min-h-dvh flex-col">
@@ -38,6 +63,7 @@ export async function AppShell({ children }: Readonly<{ children: ReactNode }>) 
                 >
                   {wallet ? formatCents(wallet.availableInCents) : "Wallet"}
                 </Link>
+                <ChatsMenu chats={chats} userId={user.id} />
                 <span className="hidden max-w-48 truncate text-sm text-muted-foreground lg:inline" title={user.email}>
                   {user.email}
                 </span>

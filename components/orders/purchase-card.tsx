@@ -1,0 +1,160 @@
+"use client";
+
+import { Clock } from "lucide-react";
+import type { Route } from "next";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useState, useTransition } from "react";
+
+import { updateOrder } from "@/app/(dashboard)/payments/actions";
+import { MessageButton } from "@/components/orders/order-chat";
+import { PickupDetailsCard } from "@/components/orders/pickup-details";
+import { Button } from "@/components/ui/button";
+import { declineReasonLabel, hasPickupDetails, type OrderRequest, orderStatusStyles } from "@/lib/orders";
+import { cn, formatCents } from "@/lib/utils";
+
+type Props = {
+  request: OrderRequest;
+  /** The signed-in buyer, for the chat. */
+  userId: string;
+  restaurantName: string;
+  /** Formatted on the server, since Node and the browser can space time ranges differently. */
+  pickupLabel: string;
+};
+
+/** One of the user's purchases that's still in progress. */
+export function PurchaseCard({ request, userId, restaurantName, pickupLabel }: Props) {
+  const router = useRouter();
+  const [busy, startTransition] = useTransition();
+  const [error, setError] = useState<string>();
+  const status = orderStatusStyles[request.status];
+  const settling = request.paymentStatus === "capturing" || request.paymentStatus === "cancelling";
+  const swipes = `${request.swipeCount} ${request.swipeCount === 1 ? "swipe" : "swipes"}`;
+  const pickupReady = hasPickupDetails(request);
+
+  function act(action: "complete" | "cancel" | "report") {
+    startTransition(async () => {
+      setError(undefined);
+      try {
+        const result = await updateOrder({ orderId: request.id, action });
+        if (result.error) setError(result.error);
+        router.refresh();
+      } catch {
+        setError("Connection interrupted. Refresh and retry this action.");
+      }
+    });
+  }
+
+  return (
+    <li className="space-y-3 rounded-xl bg-card p-4 ring-1 ring-border">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <p className="font-semibold">
+            {restaurantName} · {swipes} for {formatCents(request.totalPriceInCents)}
+          </p>
+          <p className="mt-1 flex items-center gap-1.5 text-sm text-muted-foreground">
+            <Clock aria-hidden="true" className="size-3.5" />
+            {pickupLabel}
+          </p>
+        </div>
+        <span className={cn("rounded-full px-2.5 py-1 text-xs font-semibold ring-1", status.className)}>
+          {settling ? "Payment updating" : status.label}
+        </span>
+      </div>
+
+      <p className="whitespace-pre-wrap break-words rounded-md bg-muted p-3 text-sm">{request.orderDetails}</p>
+
+      {settling ? (
+        <div className="space-y-2">
+          <p className="text-sm text-muted-foreground">Your request was saved. Payment is updating.</p>
+          <Button
+            disabled={busy}
+            onClick={() => act(request.paymentStatus === "capturing" ? "complete" : "cancel")}
+            variant="outline"
+          >
+            Retry payment update
+          </Button>
+        </div>
+      ) : request.status === "payment_pending" ? (
+        <div className="space-y-2">
+          <p className="text-xs text-muted-foreground">
+            Finish authorizing your payment in Stripe, or cancel this checkout to release the listing.
+          </p>
+          {request.paymentId ? (
+            <Link
+              className="inline-block text-sm font-semibold text-primary underline"
+              href={`/payments/return?payment=${request.paymentId}` as Route}
+            >
+              Continue or cancel payment
+            </Link>
+          ) : null}
+        </div>
+      ) : request.status === "declined" ? (
+        <div className="rounded-md bg-rose-50 p-3 text-sm text-rose-900 ring-1 ring-rose-200 dark:bg-rose-400/10 dark:text-rose-100 dark:ring-rose-400/30">
+          <p className="font-medium">
+            {request.declineReason ? declineReasonLabel(request.declineReason) : "Declined by the seller"}
+          </p>
+          {request.declineNote ? (
+            <p className="mt-1 text-rose-800 dark:text-rose-200">&ldquo;{request.declineNote}&rdquo;</p>
+          ) : null}
+        </div>
+      ) : request.status === "confirmed" ? (
+        <>
+          {request.pickupDetails ? (
+            <PickupDetailsCard details={request.pickupDetails} forBuyer />
+          ) : request.pickupReference ? (
+            <p className="rounded-md border border-border p-3 text-sm">
+              <strong>Pickup details: </strong>
+              {request.pickupReference}
+            </p>
+          ) : (
+            <p className="text-xs text-muted-foreground">
+              The seller accepted. They&apos;ll send the GrubHub order number and name here at your pickup time.
+            </p>
+          )}
+          <div className="flex flex-wrap items-center gap-2">
+            <Button disabled={busy || !pickupReady} onClick={() => act("complete")}>
+              Confirm pickup and pay
+            </Button>
+            <MessageButton
+              chat={{ orderId: request.id, otherParty: "seller", canSend: true, restaurantName, pickupLabel }}
+              userId={userId}
+            />
+            <Button disabled={busy} onClick={() => act("report")} variant="outline">
+              Report a problem
+            </Button>
+          </div>
+          <p className="text-xs text-muted-foreground">
+            Confirm only after collecting your meal at pickup time. This completes payment and credits the seller.
+          </p>
+        </>
+      ) : request.status === "reported" ? (
+        <div className="space-y-2">
+          <p className="text-sm text-muted-foreground">
+            A problem was reported. Payment completion is paused. Contact the seller or the project team; the seller
+            can cancel and release the reservation.
+          </p>
+          <MessageButton
+            chat={{ orderId: request.id, otherParty: "seller", canSend: false, restaurantName, pickupLabel }}
+            userId={userId}
+          />
+        </div>
+      ) : (
+        <div className="space-y-2">
+          <p className="text-xs text-muted-foreground">
+            Your payment is reserved until the seller responds. You can chat once they accept.
+          </p>
+          <Button disabled={busy} onClick={() => act("cancel")} variant="ghost">
+            Cancel order and release payment
+          </Button>
+        </div>
+      )}
+
+      {error ? (
+        <p className="text-sm text-destructive" role="alert">
+          {error}
+        </p>
+      ) : null}
+    </li>
+  );
+}

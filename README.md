@@ -116,8 +116,9 @@ Open [http://localhost:3000](http://localhost:3000).
 
 ### Stripe test payments
 
-Apply `supabase/migrations/20261203000000_stripe_payments.sql` after the existing
-migrations, once per Supabase project. Coordinate with the team before applying it
+Apply `supabase/migrations/20261203000000_stripe_payments.sql` after the earlier
+migrations, once per Supabase project (and `20261205000000_stripe_order_chat_bridge.sql`
+once after `20261204000000_order_chat.sql`). Coordinate with the team before applying it
 to the shared database. This adds payment operations, card-versus-wallet accounting,
 and transaction functions used by checkout and orders.
 

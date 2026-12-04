@@ -19,8 +19,12 @@ export function DepositForm() {
       setError(undefined);
       try {
         const result = await startPayment({ purpose: "deposit", requestId: requestId.current, amountInCents: cents });
-        if (result.error) setError(result.error);
-        else if (result.url) window.location.assign(result.url);
+        if (result.error) {
+          if (result.resetRequestId) requestId.current = null;
+          setError(result.error);
+        } else if (result.url) {
+          window.location.assign(result.url);
+        }
       } catch { setError("Connection interrupted. Retry the same deposit to avoid a duplicate payment."); }
     });
   }}>

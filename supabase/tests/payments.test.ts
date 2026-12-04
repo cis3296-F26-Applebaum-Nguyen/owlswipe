@@ -12,6 +12,7 @@ const other = "00000000-0000-4000-8000-000000000003";
 beforeAll(async () => {
   db = new PGlite();
   await db.exec(`create role anon; create role authenticated; create role service_role bypassrls; create role supabase_auth_admin;
+    create publication supabase_realtime;
     create schema auth; create table auth.users(id uuid primary key,email text);
     create function auth.uid() returns uuid language sql as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;`);
   for (const file of readdirSync("supabase/migrations").filter((name) => name.endsWith(".sql")).sort()) {
@@ -215,5 +216,21 @@ describe("payment database transactions", () => {
     await action(op.order_id,seller,"accept"); await action(op.order_id,seller,"pickup","Sam #123"); await allowPickup(op.order_id);
     await action(op.order_id,buyer,"complete");
     await expect(action(op.order_id,seller,"cancel")).rejects.toThrow(/cannot be cancelled/);
+  });
+
+  it("allows buyer pickup confirmation using structured order-chat pickup details", async () => {
+    const op = await reserve(); await sync(op.id,"authorized");
+    await action(op.order_id,seller,"accept");
+    await db.query("update public.orders set grubhub_order_number = '4821', pickup_name = 'Sam' where id = $1", [op.order_id]);
+    await allowPickup(op.order_id);
+    expect((await action(op.order_id,buyer,"complete")).rows[0].status).toBe("capturing");
+  });
+
+  it("blocks the seller from cancelling while the buyer's checkout is still payment_pending", async () => {
+    const op = await reserve();
+    await db.exec("savepoint seller_cancel");
+    await expect(action(op.order_id,seller,"cancel")).rejects.toThrow(/Wait for the buyer/);
+    await db.exec("rollback to savepoint seller_cancel");
+    expect((await action(op.order_id,buyer,"cancel")).rows[0].status).toBe("cancelling");
   });
 });

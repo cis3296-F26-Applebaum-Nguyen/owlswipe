@@ -128,6 +128,31 @@ select pg_temp.expect_error($q$delete from public.listings
 select pg_temp.expect_error($q$update public.payments set amount_in_cents = -1
   where id = '30000000-0000-4000-8000-000000000001'$q$, '23514');
 
+-- Order chat. Order 2 is accepted, so its buyer and seller can message about it.
+update public.orders set status = 'confirmed' where id = '20000000-0000-4000-8000-000000000002';
+insert into public.order_messages (order_id, sender_id, body) values
+  ('20000000-0000-4000-8000-000000000002', '00000000-0000-4000-8000-000000000002', 'Is 12:30 still good?'),
+  ('20000000-0000-4000-8000-000000000002', '00000000-0000-4000-8000-000000000001', 'Yes, ordering at 12:15');
+update public.orders set grubhub_order_number = '4821', pickup_name = 'Max'
+where id = '20000000-0000-4000-8000-000000000002';
+insert into public.order_messages (order_id, sender_id, body, kind) values
+  ('20000000-0000-4000-8000-000000000002', '00000000-0000-4000-8000-000000000001', 'Order #4821 under Max', 'order_details');
+select pg_temp.assert_true((select count(*) = 3 from public.order_messages where order_id = '20000000-0000-4000-8000-000000000002'),
+  'The buyer and seller can message about an accepted order');
+
+select pg_temp.expect_error($q$insert into public.order_messages (order_id, sender_id, body) values
+  ('20000000-0000-4000-8000-000000000002', '00000000-0000-4000-8000-000000000003', 'Hi')$q$, '23514');
+select pg_temp.expect_error($q$insert into public.order_messages (order_id, sender_id, body, kind) values
+  ('20000000-0000-4000-8000-000000000002', '00000000-0000-4000-8000-000000000002', 'Order #1 under Me', 'order_details')$q$, '23514');
+select pg_temp.expect_error($q$insert into public.order_messages (order_id, sender_id, body) values
+  ('20000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000002', 'Thanks!')$q$, '23514');
+select pg_temp.expect_error($q$insert into public.order_messages (order_id, sender_id, body) values
+  ('20000000-0000-4000-8000-000000000002', '00000000-0000-4000-8000-000000000002', '   ')$q$, '23514');
+select pg_temp.expect_error($q$update public.order_messages set body = 'Edited'
+  where order_id = '20000000-0000-4000-8000-000000000002'$q$, '23514');
+select pg_temp.expect_error($q$update public.orders set grubhub_order_number = '99'
+  where id = '20000000-0000-4000-8000-000000000001'$q$, '23514');
+
 -- School-email signup hook (Supabase Auth calls it before creating a user).
 select pg_temp.assert_true(public.hook_restrict_signup_by_email_domain(
   '{"user": {"email": " Student@Temple.EDU "}}') = '{}'::jsonb, 'School emails can sign up');
@@ -162,6 +187,9 @@ select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000002
 select pg_temp.assert_true((select count(*) = 1 from public.profiles), 'Only own profile is visible');
 select pg_temp.assert_true((select count(*) = 2 from public.orders), 'Buyer sees their orders');
 select pg_temp.assert_true((select count(*) = 1 from public.payments), 'Buyer sees only their payment');
+select pg_temp.assert_true((select count(*) = 3 from public.order_messages), 'Buyer reads their order chat');
+select pg_temp.expect_error($q$insert into public.order_messages (order_id, sender_id, body) values
+  ('20000000-0000-4000-8000-000000000002', '00000000-0000-4000-8000-000000000002', 'Direct insert')$q$, '42501');
 select pg_temp.assert_true((select count(*) = 2 from public.listings
   where seller_id = '00000000-0000-4000-8000-000000000001'),
   'Marketplace hides ended, sold-out, and cancelled listings');
@@ -207,6 +235,8 @@ select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000003
 select pg_temp.assert_true((select count(*) = 1 from public.orders),
   'Other users see only their own (declined) order');
 select pg_temp.assert_true((select count(*) = 0 from public.payments), 'Other users cannot read payments');
+select pg_temp.assert_true((select count(*) = 0 from public.order_messages),
+  'Other users cannot read someone else''s order chat');
 update public.seller_ratings set rating = 1
 where order_id = '20000000-0000-4000-8000-000000000001';
 select pg_temp.assert_true((select rating = 5 from public.seller_ratings
@@ -218,6 +248,7 @@ select pg_temp.expect_error($q$insert into public.seller_ratings
 
 select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000001', true);
 select pg_temp.assert_true((select count(*) = 3 from public.orders), 'Seller sees their sales');
+select pg_temp.assert_true((select count(*) = 3 from public.order_messages), 'Seller reads their order chat');
 select pg_temp.assert_true((select count(*) = 1 from public.payments), 'Seller sees only their payment');
 select pg_temp.assert_true((select count(*) = 5 from public.listings
   where seller_id = '00000000-0000-4000-8000-000000000001'), 'Seller sees all their listings');
@@ -229,6 +260,7 @@ select pg_temp.expect_error('select * from public.listings', '42501');
 select pg_temp.expect_error('select * from public.orders', '42501');
 select pg_temp.expect_error('select * from public.payments', '42501');
 select pg_temp.expect_error('select * from public.seller_ratings', '42501');
+select pg_temp.expect_error('select * from public.order_messages', '42501');
 select pg_temp.expect_error('select * from public.auth_attempts', '42501');
 select pg_temp.expect_error($q$select public.record_auth_attempt('x@temple.edu', 'send_code', 5, interval '1 hour')$q$, '42501');
 reset role;
