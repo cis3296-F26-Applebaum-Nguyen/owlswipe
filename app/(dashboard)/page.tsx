@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 
 import { HomeDashboard } from "@/components/home-dashboard";
 import { getCurrentUserId } from "@/lib/auth/current-user";
@@ -10,11 +11,10 @@ export const metadata: Metadata = {
 };
 
 export default async function HomePage() {
-  const [listings, wallet, userId] = await Promise.all([
-    getAvailableListings(),
-    getWalletSnapshot(),
-    getCurrentUserId(),
-  ]);
+  const userId = await getCurrentUserId();
+  if (!userId) redirect("/login?next=/");
 
-  return <HomeDashboard listings={listings} now={new Date()} signedIn={Boolean(userId)} wallet={wallet} />;
+  const [listings, wallet] = await Promise.all([getAvailableListings(), getWalletSnapshot()]);
+
+  return <HomeDashboard listings={listings} now={new Date()} signedIn wallet={wallet} />;
 }
