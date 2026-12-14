@@ -4,8 +4,8 @@
 <meta charset="UTF-8">
 <meta name="generator" content="Docusaurus v3.9.2">
 <title data-rh="true">Owlswipe</title><meta data-rh="true" name="viewport" content="width=device-width,initial-scale=1"><meta data-rh="true" name="twitter:card" content="summary_large_image"><meta data-rh="true" property="og:url" content="https://cis3296-F26-Applebaum-Nguyen.github.io/owlswipe/"><meta data-rh="true" property="og:locale" content="en"><meta data-rh="true" name="docusaurus_locale" content="en"><meta data-rh="true" name="docusaurus_tag" content="default"><meta data-rh="true" name="docsearch:language" content="en"><meta data-rh="true" name="docsearch:docusaurus_tag" content="default"><meta data-rh="true" property="og:title" content="Owlswipe"><meta data-rh="true" name="description" content="Project documentation"><meta data-rh="true" property="og:description" content="Project documentation"><link data-rh="true" rel="icon" href="/owlswipe/img/favicon.ico"><link data-rh="true" rel="canonical" href="https://cis3296-F26-Applebaum-Nguyen.github.io/owlswipe/"><link data-rh="true" rel="alternate" href="https://cis3296-F26-Applebaum-Nguyen.github.io/owlswipe/" hreflang="en"><link data-rh="true" rel="alternate" href="https://cis3296-F26-Applebaum-Nguyen.github.io/owlswipe/" hreflang="x-default"><script data-rh="true">function insertBanner(){var n=document.createElement("div");n.id="__docusaurus-base-url-issue-banner-container";n.innerHTML='\n<div id="__docusaurus-base-url-issue-banner" style="border: thick solid red; background-color: rgb(255, 230, 179); margin: 20px; padding: 20px; font-size: 20px;">\n   <p style="font-weight: bold; font-size: 30px;">Your Docusaurus site did not load properly.</p>\n   <p>A very common reason is a wrong site <a href="https://docusaurus.io/docs/docusaurus.config.js/#baseUrl" style="font-weight: bold;">baseUrl configuration</a>.</p>\n   <p>Current configured baseUrl = <span style="font-weight: bold; color: red;">/owlswipe/</span> </p>\n   <p>We suggest trying baseUrl = <span id="__docusaurus-base-url-issue-banner-suggestion-container" style="font-weight: bold; color: green;"></span></p>\n</div>\n',document.body.prepend(n);var e=document.getElementById("__docusaurus-base-url-issue-banner-suggestion-container"),s=window.location.pathname,o="/"===s.substr(-1)?s:s+"/";e.innerHTML=o}document.addEventListener("DOMContentLoaded",function(){void 0===window.docusaurus&&insertBanner()})</script><link rel="stylesheet" href="/owlswipe/assets/css/styles.79f7b21c.css">
-<script src="/owlswipe/assets/js/runtime~main.48e66c45.js" defer="defer"></script>
-<script src="/owlswipe/assets/js/main.1b4759f8.js" defer="defer"></script>
+<script src="/owlswipe/assets/js/runtime~main.43d19c56.js" defer="defer"></script>
+<script src="/owlswipe/assets/js/main.5403b9e8.js" defer="defer"></script>
 </head>
 <body class="navigation-with-keyboard">
 <svg style="display: none;"><defs>
@@ -115,7 +115,8 @@ Use the same Supabase project configured in <code>.env.local</code>.</p>
 <h3 id="stripe-test-payments">Stripe test payments</h3>
 <p>Apply <code>supabase/migrations/20261203000000_stripe_payments.sql</code> after the earlier
 migrations, once per Supabase project (and <code>20261205000000_stripe_order_chat_bridge.sql</code>
-once after <code>20261204000000_order_chat.sql</code>). Coordinate with the team before applying it
+once after <code>20261204000000_order_chat.sql</code>, then
+<code>20261214000000_capture_on_accept.sql</code>). Coordinate with the team before applying it
 to the shared database. This adds payment operations, card-versus-wallet accounting,
 and transaction functions used by checkout and orders.</p>
 <p>Set a real Stripe <strong>test</strong> secret key in <code>.env.local</code> as <code>STRIPE_SECRET_KEY</code>.
@@ -136,15 +137,17 @@ CVC. Do not enter real card details. Live keys and live webhook events are rejec
 <li><strong>Add funds:</strong> deposit $5–$100 through the Balance page. Funds are credited only
 after the server verifies a successful payment with Stripe.</li>
 <li><strong>Card purchase:</strong> authorize the listing&#x27;s price in Stripe Checkout. The wallet
-is not debited. Card pickups must be within four days to leave time for capture.</li>
+is not debited. Card pickups must be within four days so the hold is still valid
+when the seller accepts.</li>
 <li><strong>Wallet purchase:</strong> reserve available wallet funds atomically. Concurrent orders
 cannot spend the same funds twice.</li>
-<li><strong>Complete an order:</strong> seller accepts and saves the GrubHub pickup name/order
-number; buyer confirms after pickup time. Only then is the card captured or the
-wallet reservation finalized, and the seller&#x27;s earnings become available.</li>
+<li><strong>Accept an order:</strong> when the seller accepts, the card is captured (or the wallet
+reservation finalized) and the seller&#x27;s earnings become available right away. The
+seller then sends the GrubHub pickup name/order number. There is no buyer pickup
+confirmation; a buyer who misses an accepted order isn&#x27;t refunded.</li>
 <li><strong>Decline/cancel:</strong> release the card authorization or wallet reservation. Buyers
-can cancel before seller acceptance; sellers can cancel active orders. After
-acceptance buyers can report a problem, which blocks completion.</li>
+can cancel and sellers can decline before the seller accepts. Accepted orders are
+paid and can&#x27;t be cancelled in the app; use a Stripe test refund instead.</li>
 <li><strong>Refunds:</strong> completed card payments can be refunded in the Stripe test dashboard.
 The <code>charge.refunded</code> webhook records partial/full refunds and reverses the
 corresponding wallet deposit or seller earnings. There is no in-app post-pickup
@@ -157,10 +160,10 @@ deposit in Balance. Open Stripe sessions expire after one hour and release their
 listing reservations through the expiration webhook. Captures/cancellations interrupted
 by a network failure retain their operation state and offer a retry action. Wallet
 orders awaiting a seller do not yet have a background timeout; cancel them explicitly.
-Reported orders need seller/project-team resolution. Cash-outs, automated dispute
+Cash-outs, automated dispute
 handling, and real-money payouts are outside this test-mode integration.</p>
 <p><code>npm test</code> includes an isolated PostgreSQL (PGlite) suite that applies all migrations
-and verifies wallet accounting, access rules, reservation, completion, and refund
+and verifies wallet accounting, access rules, reservation, capture on acceptance, and refund
 behavior without connecting to the team&#x27;s database. It also tests mocked Stripe
 API calls and webhook signatures. Verify the full two-account flow above against
 Stripe&#x27;s test environment after configuring the keys and migration.</p>
