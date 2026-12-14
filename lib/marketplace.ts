@@ -22,7 +22,16 @@ export type MarketplaceListing = {
   /** ISO timestamps for when the seller can place the order. */
   availableFrom: string;
   availableUntil: string;
+  /** Fake listing added by supabase/demo-seed.sql, shown with a "Demo" badge. */
+  isDemo?: boolean;
 };
+
+/** supabase/demo-seed.sql gives its fake sellers ids starting with this. */
+const DEMO_SELLER_ID_PREFIX = "d0000000-0000-4000-8000-";
+
+export function isDemoSeller(sellerId: string | undefined) {
+  return sellerId?.toLowerCase().startsWith(DEMO_SELLER_ID_PREFIX) ?? false;
+}
 
 /** Applies to the listing's total price. */
 export const priceOptions = [
@@ -245,11 +254,13 @@ export type ListingRow = {
   total_price_in_cents: number;
   available_from: string;
   available_until: string;
+  /** Only used to spot demo listings. It isn't passed on to the page. */
+  seller_id?: string;
 };
 
 /** Columns to select for a ListingRow. */
 export const LISTING_ROW_COLUMNS =
-  "id, restaurant_slug, swipe_count, total_price_in_cents, available_from, available_until";
+  "id, restaurant_slug, swipe_count, total_price_in_cents, available_from, available_until, seller_id";
 
 /** Database snake_case → the camelCase listing the UI uses. Timestamps are normalized to ISO strings. */
 export function listingFromRow(row: ListingRow): MarketplaceListing {
@@ -260,6 +271,7 @@ export function listingFromRow(row: ListingRow): MarketplaceListing {
     totalPriceInCents: row.total_price_in_cents,
     availableFrom: new Date(row.available_from).toISOString(),
     availableUntil: new Date(row.available_until).toISOString(),
+    ...(isDemoSeller(row.seller_id) ? { isDemo: true } : {}),
   };
 }
 

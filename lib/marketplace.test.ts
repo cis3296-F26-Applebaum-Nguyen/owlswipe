@@ -172,6 +172,21 @@ describe("parseOrderDetails", () => {
 });
 
 describe("listingFromRow", () => {
+  it("flags listings from the demo seed's fake sellers and doesn't pass on the seller id", () => {
+    const row = {
+      id: "a1",
+      restaurant_slug: "wingstop",
+      swipe_count: 1,
+      total_price_in_cents: 700,
+      available_from: "2026-11-28T16:00:00Z",
+      available_until: "2026-11-28T18:00:00Z",
+    };
+    const demo = listingFromRow({ ...row, seller_id: "d0000000-0000-4000-8000-000000000003" });
+    expect(demo.isDemo).toBe(true);
+    expect(demo).not.toHaveProperty("sellerId");
+    expect(listingFromRow({ ...row, seller_id: "5b1c0e4e-1111-4222-8333-444455556666" })).not.toHaveProperty("isDemo");
+  });
+
   it("maps database columns to the listing the UI uses", () => {
     expect(
       listingFromRow({

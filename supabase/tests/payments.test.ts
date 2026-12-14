@@ -88,8 +88,7 @@ describe("payment database transactions", () => {
 
   it("reverses seller earnings for a card refund without crediting the buyer's wallet", async () => {
     const op = await reserve(); await sync(op.id,"authorized");
-    await action(op.order_id,seller,"accept"); await action(op.order_id,seller,"pickup","Sam #123"); await allowPickup(op.order_id);
-    await action(op.order_id,buyer,"complete"); await sync(op.id,"succeeded");
+    await action(op.order_id,seller,"accept"); await sync(op.id,"succeeded");
     await db.query("select public.payment_refund($1,'pi_test',700)",[op.id]);
     await db.query("select public.payment_refund($1,'pi_test',700)",[op.id]);
     expect((await db.query<{ user_id: string; type: string; funding_source: string }>("select user_id,type,funding_source from public.payments where type in ('refund','reversal') order by type")).rows)
@@ -137,23 +136,25 @@ describe("payment database transactions", () => {
     expect(rows.rows).toEqual([{ type:"purchase",funding_source:"card",status:"pending" },{ type:"sale",funding_source:"wallet",status:"pending" }]);
   });
 
-  it("requires buyer confirmation after acceptance and pickup details", async () => {
+  it("captures a card payment when the seller accepts and keeps the order open for chat", async () => {
     const op = await reserve(); await sync(op.id,"authorized");
-    await action(op.order_id,seller,"accept");
-    await action(op.order_id,seller,"pickup","Sam, GrubHub #123");
-    await allowPickup(op.order_id);
-    expect((await action(op.order_id,buyer,"complete")).rows[0].status).toBe("capturing");
+    expect((await action(op.order_id,seller,"accept")).rows[0].status).toBe("capturing");
+    // A retried accept resumes the capture instead of failing.
+    expect((await action(op.order_id,seller,"accept")).rows[0].status).toBe("capturing");
     await sync(op.id,"succeeded"); await sync(op.id,"succeeded");
-    expect((await db.query<{ status: string }>("select status from public.orders where id=$1", [op.order_id])).rows[0].status).toBe("completed");
+    expect((await db.query<{ status: string }>("select status from public.orders where id=$1", [op.order_id])).rows[0].status).toBe("confirmed");
     expect((await db.query<{ count: number }>("select count(*)::int from public.payments where type='sale' and status='succeeded'")).rows[0].count).toBe(1);
+    // The seller can still send pickup details after being paid.
+    await action(op.order_id,seller,"pickup","Sam, GrubHub #123");
+    expect((await action(op.order_id,seller,"accept")).rows[0].status).toBe("succeeded");
   });
 
-  it("completes wallet purchases atomically", async () => {
+  it("settles wallet purchases when the seller accepts", async () => {
     await fund(); const op = await reserve("wallet");
-    await action(op.order_id,seller,"accept"); await action(op.order_id,seller,"pickup","Sam #123"); await allowPickup(op.order_id);
-    expect((await action(op.order_id,buyer,"complete")).rows[0].status).toBe("succeeded");
-    await action(op.order_id,buyer,"complete");
-    expect((await db.query<{ count: number }>("select count(*)::int from public.payments where type='sale'")).rows[0].count).toBe(1);
+    expect((await action(op.order_id,seller,"accept")).rows[0].status).toBe("succeeded");
+    await action(op.order_id,seller,"accept");
+    expect((await db.query<{ type: string; status: string }>("select type,status from public.payments where type in ('purchase','sale') order by type")).rows)
+      .toEqual([{ type:"purchase",status:"succeeded" },{ type:"sale",status:"succeeded" }]);
   });
 
   it("releases declined wallet reservations and makes the listing available", async () => {
@@ -184,23 +185,23 @@ describe("payment database transactions", () => {
     await expect(action(op.order_id,other,"accept")).rejects.toThrow(/not found/);
   });
 
-  it("doesn't allow the seller to confirm their own pickup", async () => {
+  it("doesn't let the buyer accept their own order", async () => {
+    const op = await reserve(); await sync(op.id,"authorized");
+    await expect(action(op.order_id,buyer,"accept")).rejects.toThrow(/cannot be accepted/);
+  });
+
+  it("no longer has buyer pickup confirmation or problem reports", async () => {
     const op = await reserve(); await sync(op.id,"authorized");
     await action(op.order_id,seller,"accept");
-    await expect(action(op.order_id,seller,"complete")).rejects.toThrow(/Only the buyer/);
+    await db.exec("savepoint removed_actions");
+    await expect(action(op.order_id,buyer,"complete")).rejects.toThrow(/Unknown order action/);
+    await db.exec("rollback to savepoint removed_actions");
+    await expect(action(op.order_id,buyer,"report")).rejects.toThrow(/Unknown order action/);
   });
 
-  it("doesn't allow early pickup confirmation", async () => {
-    const op = await reserve(); await sync(op.id,"authorized");
-    await action(op.order_id,seller,"accept"); await action(op.order_id,seller,"pickup","Sam #123");
-    await expect(action(op.order_id,buyer,"complete")).rejects.toThrow(/pickup time/);
-  });
-
-  it("pauses completion of a reported order", async () => {
-    const op = await reserve(); await sync(op.id,"authorized");
-    await action(op.order_id,seller,"accept"); await action(op.order_id,seller,"pickup","Sam #123");
-    await allowPickup(op.order_id); await action(op.order_id,buyer,"report");
-    await expect(action(op.order_id,buyer,"complete")).rejects.toThrow(/Confirm pickup/);
+  it("doesn't accept an order after its pickup time", async () => {
+    const op = await reserve(); await sync(op.id,"authorized"); await allowPickup(op.order_id);
+    await expect(action(op.order_id,seller,"accept")).rejects.toThrow(/pickup time has passed/);
   });
 
   it("credits a deposit that succeeded while cancellation was requested", async () => {
@@ -213,17 +214,11 @@ describe("payment database transactions", () => {
 
   it("keeps cancelled and captured decisions mutually exclusive", async () => {
     const op = await reserve(); await sync(op.id,"authorized");
-    await action(op.order_id,seller,"accept"); await action(op.order_id,seller,"pickup","Sam #123"); await allowPickup(op.order_id);
-    await action(op.order_id,buyer,"complete");
-    await expect(action(op.order_id,seller,"cancel")).rejects.toThrow(/cannot be cancelled/);
-  });
-
-  it("allows buyer pickup confirmation using structured order-chat pickup details", async () => {
-    const op = await reserve(); await sync(op.id,"authorized");
     await action(op.order_id,seller,"accept");
-    await db.query("update public.orders set grubhub_order_number = '4821', pickup_name = 'Sam' where id = $1", [op.order_id]);
-    await allowPickup(op.order_id);
-    expect((await action(op.order_id,buyer,"complete")).rows[0].status).toBe("capturing");
+    await db.exec("savepoint after_accept");
+    await expect(action(op.order_id,seller,"cancel")).rejects.toThrow(/cannot be cancelled/);
+    await db.exec("rollback to savepoint after_accept");
+    await expect(action(op.order_id,buyer,"cancel")).rejects.toThrow(/cannot be cancelled/);
   });
 
   it("blocks the seller from cancelling while the buyer's checkout is still payment_pending", async () => {

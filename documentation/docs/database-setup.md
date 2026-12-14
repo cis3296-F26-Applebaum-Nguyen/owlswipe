@@ -180,7 +180,9 @@ the same row rather than create a second entry for the same operation.
 once after all earlier migrations. After `20261204000000_order_chat.sql` is also applied,
 apply `supabase/migrations/20261205000000_stripe_order_chat_bridge.sql` once so buyer
 pickup confirmation recognizes structured `grubhub_order_number`/`pickup_name` details
-and sellers cannot cancel `payment_pending` checkouts. It adds `payment_sessions`, a `funding_source`
+and sellers cannot cancel `payment_pending` checkouts. Then apply
+`supabase/migrations/20261214000000_capture_on_accept.sql` once, which charges the
+buyer when the seller accepts and removes buyer pickup confirmation. Together they add `payment_sessions`, a `funding_source`
 and operation reference on `payments`, pickup details on `orders`, and server-only
 transaction functions. Direct card purchases/refunds have `funding_source = 'card'`
 and never change wallet balances. Deposits, seller earnings, and payment reversals
@@ -192,8 +194,8 @@ Orders now come from Supabase. Checkout reserves the listing and creates the ord
 in one transaction. Wallet reservations serialize by buyer to prevent overspending.
 Card purchases use manual capture through Stripe-hosted Checkout; deposits capture
 immediately. Signed webhooks retrieve current Stripe state and apply repeatable,
-transactional updates. Seller decisions and buyer pickup confirmation are checked
-by the database functions before privileged changes. Refund events reverse deposits
+transactional updates. Seller decisions are checked by the database functions
+before privileged changes. Accepting an order captures its payment. Refund events reverse deposits
 or earnings without crediting a wallet for a refund sent directly to a card.
 
 Payment sessions are readable only by the payer or the order's seller, and only the

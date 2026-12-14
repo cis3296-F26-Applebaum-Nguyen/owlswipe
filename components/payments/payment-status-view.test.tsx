@@ -60,7 +60,7 @@ describe("PaymentStatusView", () => {
         id="00000000-0000-4000-8000-000000000001"
         order={{ status: "confirmed", pickupDetails: { orderNumber: "4821", name: "Alex" } }}
         purpose="purchase"
-        status="authorized"
+        status="succeeded"
       />,
     );
 

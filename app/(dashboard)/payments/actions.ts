@@ -61,14 +61,10 @@ const SAFE_ORDER_ERRORS = new Set([
   "This order cannot be accepted",
   "The pickup time has passed. Cancel this order to release payment.",
   "Enter the pickup name and order number",
-  "Only the buyer can confirm pickup",
-  "Confirm pickup after the seller supplies the pickup details at your pickup time",
   "Choose a decline reason",
   "Wait for the buyer to finish or cancel checkout",
   "This payment cannot be cancelled",
-  "Report a problem with an accepted order instead",
   "Note is too long",
-  "This order cannot be reported",
   "Payment cancellation is still processing",
   EXPIRED_AUTHORIZATION_ERROR,
 ]);
@@ -187,7 +183,7 @@ export async function updateOrder(input: unknown): Promise<PaymentResult> {
   const parsed = z
     .object({
       orderId: z.uuid(),
-      action: z.enum(["accept", "decline", "pickup", "complete", "cancel", "report"]),
+      action: z.enum(["accept", "decline", "pickup", "cancel"]),
       note: z.string().max(200).default(""),
       reason: z.enum(["over_budget", "item_unavailable", "unclear", "other"]).optional(),
     })

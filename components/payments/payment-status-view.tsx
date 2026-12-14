@@ -43,7 +43,10 @@ type DisplayPhase =
 const POLL_INTERVAL_MS = 3000;
 
 function resolvePhase(status: PaymentSession["status"], order?: PaymentReturnOrder | null): DisplayPhase {
-  if (status === "succeeded") return "succeeded";
+  if (status === "succeeded") {
+    if (order?.status === "confirmed") return "seller_accepted";
+    return "succeeded";
+  }
   if (status === "cancelled") return order?.status === "declined" ? "order_declined" : "cancelled";
   if (status === "capturing") return "capturing";
   if (status === "cancelling") return "cancelling";
@@ -236,9 +239,9 @@ export function PaymentStatusView({
         >
           <p className="text-muted-foreground">
             {phase === "waiting_seller"
-              ? "Your payment is reserved and sent to the seller. This page will update automatically as soon as they respond. Funds are released to the seller only after pickup is confirmed."
+              ? "Your payment is reserved and sent to the seller. This page will update automatically as soon as they respond. You're charged only if the seller accepts it."
               : phase === "seller_accepted"
-                ? "The seller accepted your order! Open Orders to chat and see the GrubHub pickup details once they place it."
+                ? "The seller accepted and your payment went through! Open Orders to chat and see the GrubHub pickup details once they place it."
                 : phase === "succeeded"
                   ? purpose === "deposit"
                     ? "Your deposit has been added to your wallet."
