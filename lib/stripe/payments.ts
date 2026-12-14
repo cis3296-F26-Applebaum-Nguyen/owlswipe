@@ -20,7 +20,7 @@ export type PaymentSession = {
 };
 
 export const EXPIRED_AUTHORIZATION_ERROR =
-  "Your card authorization expired before pickup was confirmed, so this order was cancelled and no charge was made.";
+  "The card authorization expired before the seller accepted, so this order was cancelled and no charge was made.";
 
 export const EXPIRED_CHECKOUT_ERROR =
   "This checkout session expired before it could be opened. Start a new payment instead.";

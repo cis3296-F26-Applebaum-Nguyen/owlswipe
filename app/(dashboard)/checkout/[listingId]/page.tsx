@@ -119,12 +119,12 @@ export default async function CheckoutPage({ params, searchParams }: Props) {
             <div className="space-y-2 rounded-lg bg-muted p-3 text-xs text-foreground">
               <p className="flex items-center gap-1.5 font-medium text-foreground">
                 <ShieldCheck aria-hidden="true" className="size-4 text-emerald-500 dark:text-emerald-300" />
-                Payment held until pickup
+                Payment held until the seller accepts
               </p>
               <ol className="list-decimal space-y-1 pl-4">
-                <li>The seller checks your order and accepts it. If it doesn&apos;t fit the budget, they decline and the hold is released.</li>
-                <li>At your pickup time, they place the GrubHub order and send you the order number and name.</li>
-                <li>You&apos;re charged only after you confirm pickup.</li>
+                <li>The seller checks your order. If it doesn&apos;t fit the budget, they decline and the hold is released.</li>
+                <li>When the seller accepts, you&apos;re charged.</li>
+                <li>At your pickup time, they place the GrubHub order and send you the order number and name. Missed pickups aren&apos;t refunded.</li>
               </ol>
             </div>
           </aside>

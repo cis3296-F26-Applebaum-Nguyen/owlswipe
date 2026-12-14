@@ -46,19 +46,19 @@ export interface FaqCategory {
             id: "card-vs-wallet",
             question: "What is the difference between paying by card vs. wallet balance?",
             answer:
-            "Card purchases authorize the listing price in Stripe Checkout without debiting your wallet, and require pickup within 4 days so the authorization can be captured. Wallet purchases reserve your available balance immediately.",
+            "Card purchases authorize the listing price in Stripe Checkout without debiting your wallet, and require pickup within 4 days. Wallet purchases reserve your available balance immediately. Either way, you're only charged when the seller accepts.",
         },
         {
             id: "confirm-pickup",
-            question: "When should I confirm that I received my order?",
+            question: "When am I charged?",
             answer:
-            "Confirm in your Orders page after the scheduled pickup time once you have collected your order. Confirming captures the payment (or finalizes the wallet reservation) and releases the earnings to the seller.",
+            "When the seller accepts your order. Until then your payment is only on hold. Once they accept, the payment goes through and the seller is paid. There's nothing to confirm after pickup. If you don't show up for an accepted order, it isn't refunded.",
         },
         {
             id: "cancel-or-problem",
-            question: "Can I cancel an order or report an issue with my pickup?",
+            question: "Can I cancel an order?",
             answer:
-            "You can cancel an order before the seller accepts it to release your card authorization or wallet reservation. After seller acceptance, if the pickup details are wrong or the swipe fails, report a problem on the order this pauses completion and holds payout until resolved.",
+            "Yes, until the seller accepts it. Cancelling releases your card authorization or wallet reservation. After the seller accepts, you've been charged and the order can't be cancelled in the app. If something goes wrong, message the seller in the order chat.",
         },
         ],
     },
@@ -73,15 +73,15 @@ export interface FaqCategory {
         },
         {
             id: "when-seller-gets-paid",
-            question: "Why are my sales earnings showing as Pending?",
+            question: "When do I get paid for a sale?",
             answer:
-            "Earnings remain pending while an order is active. Once the buyer confirms pickup after the pickup window, your payout moves into your available balance.",
+            "As soon as you accept the order. Before that, a new order's earnings show as Pending. Accepting charges the buyer and moves the money into your available balance.",
         },
         {
             id: "edit-or-cancel-listing",
             question: "Can I edit or remove a listing after posting it?",
             answer:
-            "You can edit or remove unsold swipes at any time, without affecting orders that a buyer has already placed. You can also cancel an active order if you are unable to fulfill it.",
+            "You can edit or remove unsold swipes at any time, without affecting orders that a buyer has already placed. Decline an order if you can't fulfill it. Once you accept, the buyer is charged, so only accept orders you can place.",
         },
         ],
     },

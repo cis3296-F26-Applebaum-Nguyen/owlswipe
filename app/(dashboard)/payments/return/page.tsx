@@ -57,7 +57,7 @@ export default async function PaymentReturn({
         <p className="text-3xl font-bold tabular-nums">{formatCents(op.amount_in_cents)}</p>
         <p className="text-muted-foreground">
           {op.status === "authorized"
-            ? "Your payment is reserved. The seller can now review your order. Funds are released to the seller only after pickup is confirmed."
+            ? "Your payment is reserved. The seller can now review your order. You're charged only if the seller accepts it."
             : op.status === "succeeded"
               ? op.purpose === "deposit"
                 ? "Your deposit has been added to your wallet."

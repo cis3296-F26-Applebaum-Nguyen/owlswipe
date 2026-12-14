@@ -101,19 +101,20 @@ export function IncomingRequestCard({ request, userId, restaurantName, pickupLab
 
       {status === "reported" ? (
         <p className="text-sm text-muted-foreground">
-          A problem was reported. Payment completion is paused. Contact the buyer or the project team; you can cancel
-          below to release the payment hold.
+          A problem was reported on this order. Contact the buyer or the project team.
         </p>
       ) : null}
 
       {settling ? (
         <div className="space-y-2">
           <p className="text-sm text-muted-foreground">The request was saved. Payment is updating.</p>
-          {request.paymentStatus === "cancelling" ? (
-            <Button disabled={pending} onClick={cancelOrder} variant="outline">
-              Retry payment update
-            </Button>
-          ) : null}
+          <Button
+            disabled={pending}
+            onClick={request.paymentStatus === "capturing" ? () => respond(() => acceptOrder(request.id)) : cancelOrder}
+            variant="outline"
+          >
+            Retry payment update
+          </Button>
         </div>
       ) : (
         <>
@@ -166,7 +167,7 @@ export function IncomingRequestCard({ request, userId, restaurantName, pickupLab
                 />
               </label>
               <p className="text-xs text-muted-foreground">
-                The buyer&apos;s payment hold is released when you decline.
+                The buyer&apos;s payment hold is released when you decline. Accepting charges it.
               </p>
               <div className="flex gap-2">
                 <Button
@@ -196,10 +197,10 @@ export function IncomingRequestCard({ request, userId, restaurantName, pickupLab
                   chat={{ orderId: request.id, otherParty: "buyer", canSend: true, restaurantName, pickupLabel }}
                   userId={userId}
                 />
-                <Button disabled={pending} onClick={cancelOrder} variant="ghost">
-                  Cancel order and release payment
-                </Button>
               </div>
+              <p className="text-xs text-muted-foreground">
+                You accepted and the buyer&apos;s payment went through to your balance.
+              </p>
             </>
           ) : null}
 
@@ -209,9 +210,11 @@ export function IncomingRequestCard({ request, userId, restaurantName, pickupLab
                 chat={{ orderId: request.id, otherParty: "buyer", canSend: false, restaurantName, pickupLabel }}
                 userId={userId}
               />
-              <Button disabled={pending} onClick={cancelOrder} variant="outline">
-                Cancel order and release payment
-              </Button>
+              {request.paymentStatus === "authorized" ? (
+                <Button disabled={pending} onClick={cancelOrder} variant="outline">
+                  Cancel order and release payment
+                </Button>
+              ) : null}
             </div>
           ) : null}
         </>
