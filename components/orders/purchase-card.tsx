@@ -134,8 +134,7 @@ export function PurchaseCard({ request, userId, restaurantName, pickupLabel }: P
               />
             </div>
             <p className="text-xs text-muted-foreground">
-              The seller accepted and your payment went through. Pick up your meal at your pickup time. Orders that
-              aren&apos;t picked up aren&apos;t refunded.
+              Seller has accepted your order, payment complete
             </p>
           </>
         ) : request.status === "reported" ? (
