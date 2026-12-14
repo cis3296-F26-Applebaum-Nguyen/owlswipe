@@ -306,7 +306,7 @@ export function NewListingForm({ restaurant, now: renderedAt }: Props) {
           {pending ? "Posting…" : "Post listing"}
         </Button>
         <p className="text-xs text-muted-foreground">
-          You&apos;re paid once the buyer confirms pickup. You can remove the listing any time before it sells.
+          You&apos;re paid as soon as you accept an order. You can remove the listing any time before it sells.
         </p>
       </aside>
     </form>

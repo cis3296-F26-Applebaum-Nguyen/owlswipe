@@ -15,7 +15,11 @@ import {
 
 export type RespondState = { error?: string };
 
-/** The seller accepts an order. Checks payment authorization and pickup time in the DB. */
+/**
+ * The seller accepts an order, which charges the buyer's held payment and credits the seller.
+ * The DB checks the payment authorization and pickup time. Calling it again resumes a capture
+ * that was interrupted.
+ */
 export async function acceptOrder(orderId: string): Promise<RespondState> {
   const result = await updateOrder({ orderId, action: "accept" });
   return result.error ? { error: result.error } : {};

@@ -139,7 +139,7 @@ export default async function OrdersPage({ searchParams }: Props) {
       </OrderList>
 
       <OrderList
-        description="Swipes you bought. Chat with the seller once they accept and confirm pickup after collecting your meal."
+        description="Swipes you bought. You're charged when the seller accepts. Then chat with them and pick up your meal."
         empty="Nothing in progress. Swipes you buy show up here."
         id="bought"
         title="Purchased by me"

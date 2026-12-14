@@ -6,11 +6,11 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 
-import { updateOrder } from "@/app/(dashboard)/payments/actions";
+import { refreshPayment, updateOrder } from "@/app/(dashboard)/payments/actions";
 import { MessageButton } from "@/components/orders/order-chat";
 import { PickupDetailsCard } from "@/components/orders/pickup-details";
 import { Button } from "@/components/ui/button";
-import { declineReasonLabel, hasPickupDetails, type OrderRequest, orderStatusStyles } from "@/lib/orders";
+import { declineReasonLabel, type OrderRequest, orderStatusStyles } from "@/lib/orders";
 import { cn, formatCents } from "@/lib/utils";
 
 type Props = {
@@ -30,13 +30,11 @@ export function PurchaseCard({ request, userId, restaurantName, pickupLabel }: P
   const status = orderStatusStyles[request.status];
   const settling = request.paymentStatus === "capturing" || request.paymentStatus === "cancelling";
   const swipes = `${request.swipeCount} ${request.swipeCount === 1 ? "swipe" : "swipes"}`;
-  const pickupReady = hasPickupDetails(request);
-
-  function act(action: "complete" | "cancel" | "report") {
+  function run(action: () => Promise<{ error?: string }>) {
     startTransition(async () => {
       setError(undefined);
       try {
-        const result = await updateOrder({ orderId: request.id, action });
+        const result = await action();
         if (result.error) setError(result.error);
         router.refresh();
       } catch {
@@ -69,7 +67,13 @@ export function PurchaseCard({ request, userId, restaurantName, pickupLabel }: P
           <p className="text-sm text-muted-foreground">Your request was saved. Payment is updating.</p>
           <Button
             disabled={busy}
-            onClick={() => act(request.paymentStatus === "capturing" ? "complete" : "cancel")}
+            onClick={() =>
+              run(() =>
+                request.paymentStatus === "capturing" && request.paymentId
+                  ? refreshPayment(request.paymentId)
+                  : updateOrder({ orderId: request.id, action: "cancel" }),
+              )
+            }
             variant="outline"
           >
             Retry payment update
@@ -109,30 +113,24 @@ export function PurchaseCard({ request, userId, restaurantName, pickupLabel }: P
             </p>
           ) : (
             <p className="text-xs text-muted-foreground">
-              The seller accepted. They&apos;ll send the GrubHub order number and name here at your pickup time.
+              They&apos;ll send the GrubHub order number and name here at your pickup time.
             </p>
           )}
           <div className="flex flex-wrap items-center gap-2">
-            <Button disabled={busy || !pickupReady} onClick={() => act("complete")}>
-              Confirm pickup and pay
-            </Button>
             <MessageButton
               chat={{ orderId: request.id, otherParty: "seller", canSend: true, restaurantName, pickupLabel }}
               userId={userId}
             />
-            <Button disabled={busy} onClick={() => act("report")} variant="outline">
-              Report a problem
-            </Button>
           </div>
           <p className="text-xs text-muted-foreground">
-            Confirm only after collecting your meal at pickup time. This completes payment and credits the seller.
+            The seller accepted and your payment went through. Pick up your meal at your pickup time. Orders that
+            aren&apos;t picked up aren&apos;t refunded.
           </p>
         </>
       ) : request.status === "reported" ? (
         <div className="space-y-2">
           <p className="text-sm text-muted-foreground">
-            A problem was reported. Payment completion is paused. Contact the seller or the project team; the seller
-            can cancel and release the reservation.
+            A problem was reported on this order. Contact the seller or the project team.
           </p>
           <MessageButton
             chat={{ orderId: request.id, otherParty: "seller", canSend: false, restaurantName, pickupLabel }}
@@ -142,9 +140,10 @@ export function PurchaseCard({ request, userId, restaurantName, pickupLabel }: P
       ) : (
         <div className="space-y-2">
           <p className="text-xs text-muted-foreground">
-            Your payment is reserved until the seller responds. You can chat once they accept.
+            Your payment is on hold until the seller responds. You&apos;re charged when they accept, and you can chat
+            with them then.
           </p>
-          <Button disabled={busy} onClick={() => act("cancel")} variant="ghost">
+          <Button disabled={busy} onClick={() => run(() => updateOrder({ orderId: request.id, action: "cancel" }))} variant="ghost">
             Cancel order and release payment
           </Button>
         </div>
