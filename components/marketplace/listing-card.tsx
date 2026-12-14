@@ -1,6 +1,7 @@
 import { Clock } from "lucide-react";
 
 import { BuyButton } from "@/components/marketplace/buy-button";
+import { DemoBadge } from "@/components/marketplace/demo-badge";
 import { RestaurantLogo } from "@/components/marketplace/restaurant-logo";
 import { formatPickupWindow, type MarketplaceListing } from "@/lib/marketplace";
 import { getRestaurant } from "@/lib/restaurants";
@@ -49,7 +50,10 @@ export function ListingCard({ listing, now, showBuyButton = true, showRestaurant
       <div className="flex min-w-0 flex-1 items-center gap-3 p-4">
         {restaurant ? <RestaurantLogo className="size-11" restaurant={restaurant} /> : null}
         <div className="min-w-0 space-y-1">
-          <p className="truncate font-semibold">{restaurant ? restaurant.name : swipes}</p>
+          <p className="flex min-w-0 items-center gap-2">
+            <span className="truncate font-semibold">{restaurant ? restaurant.name : swipes}</span>
+            {listing.isDemo ? <DemoBadge /> : null}
+          </p>
           {restaurant ? <p className="text-sm text-muted-foreground">{swipes}</p> : null}
           <p className="flex items-start gap-1.5 text-sm text-muted-foreground">
             <Clock aria-hidden="true" className="mt-[3px] size-3.5 shrink-0" />

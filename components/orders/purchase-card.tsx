@@ -7,9 +7,11 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 
 import { refreshPayment, updateOrder } from "@/app/(dashboard)/payments/actions";
+import { DemoBadge } from "@/components/marketplace/demo-badge";
 import { MessageButton } from "@/components/orders/order-chat";
 import { PickupDetailsCard } from "@/components/orders/pickup-details";
 import { Button } from "@/components/ui/button";
+import { isDemoSeller } from "@/lib/marketplace";
 import { declineReasonLabel, type OrderRequest, orderStatusStyles } from "@/lib/orders";
 import { cn, formatCents } from "@/lib/utils";
 
@@ -47,8 +49,9 @@ export function PurchaseCard({ request, userId, restaurantName, pickupLabel }: P
     <li className="space-y-3 rounded-xl bg-card p-4 ring-1 ring-border">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <p className="font-semibold">
+          <p className="flex flex-wrap items-center gap-2 font-semibold">
             {restaurantName} · {swipes} for {formatCents(request.totalPriceInCents)}
+            {isDemoSeller(request.sellerId) ? <DemoBadge /> : null}
           </p>
           <p className="mt-1 flex items-center gap-1.5 text-sm text-muted-foreground">
             <Clock aria-hidden="true" className="size-3.5" />
