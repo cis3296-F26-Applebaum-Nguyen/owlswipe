@@ -1,20 +1,20 @@
-import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { z } from "zod";
+
+import { type PaymentReturnOrder, PaymentStatusView } from "@/components/payments/payment-status-view";
 import { getCurrentUser } from "@/lib/auth/current-user";
+import { isDeclineReason, type OrderStatus } from "@/lib/orders";
 import { getPayment, reconcileCheckout } from "@/lib/stripe/payments";
-import { PaymentControls } from "@/components/payments/payment-controls";
-import { formatCents } from "@/lib/utils";
+import { createAdminClient } from "@/lib/supabase/admin";
 
 export const metadata = { title: "Payment status" };
 
-const labels = {
-  pending: "Payment not yet confirmed",
-  authorized: "Payment reserved",
-  capturing: "Completing payment",
-  succeeded: "Payment completed",
-  cancelling: "Cancelling payment",
-  cancelled: "Payment cancelled",
+type OrderStatusRow = {
+  status: OrderStatus;
+  decline_reason: string | null;
+  decline_note: string;
+  grubhub_order_number: string | null;
+  pickup_name: string | null;
 };
 
 export default async function PaymentReturn({
@@ -47,41 +47,38 @@ export default async function PaymentReturn({
     }
   }
 
+  let order: PaymentReturnOrder | null = null;
+  if (op.order_id) {
+    const { data } = await createAdminClient()
+      .from("orders")
+      .select("status, decline_reason, decline_note, grubhub_order_number, pickup_name")
+      .eq("id", op.order_id)
+      .maybeSingle();
+    if (data) {
+      const row = data as OrderStatusRow;
+      order = {
+        status: row.status,
+        declineReason: isDeclineReason(row.decline_reason) ? row.decline_reason : undefined,
+        declineNote: row.decline_note || undefined,
+        pickupDetails:
+          row.grubhub_order_number && row.pickup_name
+            ? { orderNumber: row.grubhub_order_number, name: row.pickup_name }
+            : undefined,
+      };
+    }
+  }
+
   const returnedFromCancel = params.cancelled === "1" && op.status === "pending";
-  const terminal = op.status === "succeeded" || op.status === "cancelled";
 
   return (
-    <div className="mx-auto max-w-2xl space-y-6">
-      <h1 className="text-4xl font-extrabold tracking-[-0.035em]">{labels[op.status]}</h1>
-      <div className="space-y-4 rounded-xl border border-border bg-card p-6">
-        <p className="text-3xl font-bold tabular-nums">{formatCents(op.amount_in_cents)}</p>
-        <p className="text-muted-foreground">
-          {op.status === "authorized"
-            ? "Your payment is reserved. The seller can now review your order. You're charged only if the seller accepts it."
-            : op.status === "succeeded"
-              ? op.purpose === "deposit"
-                ? "Your deposit has been added to your wallet."
-                : "Your pickup and payment are complete."
-              : op.status === "cancelled"
-                ? "This payment was cancelled. Any reservation has been released."
-                : returnedFromCancel
-                  ? "You returned from Stripe without completing payment. You can continue below or cancel this attempt to release the reservation."
-                  : "You can check the status or continue this payment below. Do not start another payment while this one is updating."}
-        </p>
-        {delayed ? (
-          <p className="text-sm text-muted-foreground" role="status">
-            Confirmation is taking longer than usual. Refresh the status shortly.
-          </p>
-        ) : null}
-        {terminal ? null : <PaymentControls id={op.id} pending={op.status === "pending"} />}
-      </div>
-      <p className="text-xs text-muted-foreground">Test mode only. No real money is moved.</p>
-      <Link
-        className="font-semibold text-primary hover:underline"
-        href={op.purpose === "deposit" ? "/balance" : "/orders"}
-      >
-        {op.purpose === "deposit" ? "Back to balance" : "View orders"}
-      </Link>
-    </div>
+    <PaymentStatusView
+      amountInCents={op.amount_in_cents}
+      delayed={delayed}
+      id={op.id}
+      order={order}
+      purpose={op.purpose}
+      returnedFromCancel={returnedFromCancel}
+      status={op.status}
+    />
   );
 }

@@ -64,9 +64,10 @@ export function IncomingRequestCard({ request, userId, restaurantName, pickupLab
   }
 
   const swipes = `${request.swipeCount} ${request.swipeCount === 1 ? "swipe" : "swipes"}`;
+  const transitionKey = `${status}-${settling ? "settling" : "idle"}`;
 
   return (
-    <li className="space-y-4 rounded-xl bg-card p-4 ring-1 ring-border">
+    <li className="animate-in fade-in slide-in-from-bottom-1 space-y-4 rounded-xl bg-card p-4 ring-1 ring-border transition-colors duration-300">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <p className="font-semibold">
@@ -80,7 +81,8 @@ export function IncomingRequestCard({ request, userId, restaurantName, pickupLab
         </div>
         {status === "awaiting_seller" && !settling ? null : (
           <span
-            className={`rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ${orderStatusStyles[status].className}`}
+            className={`animate-in fade-in rounded-full px-2.5 py-1 text-xs font-semibold ring-1 transition-colors duration-300 ${orderStatusStyles[status].className}`}
+            key={`badge-${transitionKey}`}
           >
             {settling ? "Payment updating" : orderStatusStyles[status].label}
             {!settling && status === "declined" && request.declineReason
