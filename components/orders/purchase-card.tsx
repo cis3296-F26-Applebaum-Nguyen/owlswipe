@@ -8,7 +8,7 @@ import { useState, useTransition } from "react";
 
 import { updateOrder } from "@/app/(dashboard)/payments/actions";
 import { MessageButton } from "@/components/orders/order-chat";
-import { PickupDetailsCard } from "@/components/orders/pickup-details";
+import { PendingPickupDetailsCard, PickupDetailsCard } from "@/components/orders/pickup-details";
 import { Button } from "@/components/ui/button";
 import { declineReasonLabel, hasPickupDetails, type OrderRequest, orderStatusStyles } from "@/lib/orders";
 import { cn, formatCents } from "@/lib/utils";
@@ -31,6 +31,7 @@ export function PurchaseCard({ request, userId, restaurantName, pickupLabel }: P
   const settling = request.paymentStatus === "capturing" || request.paymentStatus === "cancelling";
   const swipes = `${request.swipeCount} ${request.swipeCount === 1 ? "swipe" : "swipes"}`;
   const pickupReady = hasPickupDetails(request);
+  const transitionKey = `${request.status}-${settling ? "settling" : "idle"}-${pickupReady ? "pickup" : "wait"}`;
 
   function act(action: "complete" | "cancel" | "report") {
     startTransition(async () => {
@@ -46,7 +47,7 @@ export function PurchaseCard({ request, userId, restaurantName, pickupLabel }: P
   }
 
   return (
-    <li className="space-y-3 rounded-xl bg-card p-4 ring-1 ring-border">
+    <li className="space-y-3 rounded-xl bg-card p-4 ring-1 ring-border transition-colors duration-300">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <p className="font-semibold">
@@ -57,13 +58,20 @@ export function PurchaseCard({ request, userId, restaurantName, pickupLabel }: P
             {pickupLabel}
           </p>
         </div>
-        <span className={cn("rounded-full px-2.5 py-1 text-xs font-semibold ring-1", status.className)}>
+        <span
+          className={cn(
+            "animate-in fade-in rounded-full px-2.5 py-1 text-xs font-semibold ring-1 transition-colors duration-300",
+            status.className,
+          )}
+          key={`badge-${transitionKey}`}
+        >
           {settling ? "Payment updating" : status.label}
         </span>
       </div>
 
       <p className="whitespace-pre-wrap break-words rounded-md bg-muted p-3 text-sm">{request.orderDetails}</p>
 
+      <div className="animate-in fade-in slide-in-from-bottom-1 space-y-3 duration-300" key={transitionKey}>
       {settling ? (
         <div className="space-y-2">
           <p className="text-sm text-muted-foreground">Your request was saved. Payment is updating.</p>
@@ -108,9 +116,7 @@ export function PurchaseCard({ request, userId, restaurantName, pickupLabel }: P
               {request.pickupReference}
             </p>
           ) : (
-            <p className="text-xs text-muted-foreground">
-              The seller accepted. They&apos;ll send the GrubHub order number and name here at your pickup time.
-            </p>
+            <PendingPickupDetailsCard />
           )}
           <div className="flex flex-wrap items-center gap-2">
             <Button disabled={busy || !pickupReady} onClick={() => act("complete")}>
@@ -125,7 +131,9 @@ export function PurchaseCard({ request, userId, restaurantName, pickupLabel }: P
             </Button>
           </div>
           <p className="text-xs text-muted-foreground">
-            Confirm only after collecting your meal at pickup time. This completes payment and credits the seller.
+            {pickupReady
+              ? "Confirm only after collecting your meal at pickup time. This completes payment and credits the seller."
+              : "Confirm pickup and pay unlocks once the seller sends your GrubHub order number and name."}
           </p>
         </>
       ) : request.status === "reported" ? (
@@ -149,6 +157,7 @@ export function PurchaseCard({ request, userId, restaurantName, pickupLabel }: P
           </Button>
         </div>
       )}
+      </div>
 
       {error ? (
         <p className="text-sm text-destructive" role="alert">

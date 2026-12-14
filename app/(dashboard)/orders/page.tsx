@@ -8,7 +8,7 @@ import {
 } from "@/components/orders/active-listings-section";
 import { IncomingRequestCard } from "@/components/orders/incoming-request-card";
 import { OrdersJumpNav } from "@/components/orders/orders-jump-nav";
-import { OrdersRefreshButton } from "@/components/orders/orders-refresh-button";
+import { OrdersAutoRefresh } from "@/components/orders/orders-auto-refresh";
 import { type PastOrderEntry, PastOrdersSection } from "@/components/orders/past-orders-section";
 import { PurchaseCard } from "@/components/orders/purchase-card";
 import { getMyActiveListings } from "@/lib/data/listings";
@@ -88,10 +88,10 @@ export default async function OrdersPage({ searchParams }: Props) {
         <div className="space-y-2">
           <h1 className="text-4xl font-extrabold tracking-[-0.035em]">Orders</h1>
           <p className="text-sm text-muted-foreground">
-            Test payments only. Refresh to see payment and order updates.
+            Test payments only. Order and payment changes appear automatically.
           </p>
         </div>
-        <OrdersRefreshButton />
+        <OrdersAutoRefresh active={sold.length > 0 || bought.length > 0 || activeListings.length > 0} />
       </header>
 
       <OrdersJumpNav />

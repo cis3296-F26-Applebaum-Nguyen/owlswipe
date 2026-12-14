@@ -1,6 +1,6 @@
 "use client";
 
-import { Receipt } from "lucide-react";
+import { Clock, Receipt } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useState, useTransition } from "react";
 
@@ -26,6 +26,38 @@ export function PickupDetailsCard({ details, forBuyer }: { details: PickupDetail
           <dd className="text-base font-semibold">{details.name}</dd>
         </div>
       </dl>
+    </div>
+  );
+}
+
+/** Shown to the buyer after the seller accepts, while waiting for the GrubHub order number and name. */
+export function PendingPickupDetailsCard() {
+  return (
+    <div className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900 ring-1 ring-amber-200 dark:bg-amber-400/10 dark:text-amber-100 dark:ring-amber-400/30">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="flex items-center gap-1.5 font-semibold">
+          <Clock aria-hidden="true" className="size-4" />
+          Pickup details pending
+        </p>
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-900 dark:bg-amber-400/20 dark:text-amber-100">
+          <span className="size-1.5 animate-pulse rounded-full bg-amber-600 dark:bg-amber-300" aria-hidden="true" />
+          Waiting on seller
+        </span>
+      </div>
+      <dl className="mt-2 grid grid-cols-2 gap-2">
+        <div>
+          <dt className="text-xs opacity-75">GrubHub order</dt>
+          <dd className="text-sm font-medium opacity-75">Pending…</dd>
+        </div>
+        <div>
+          <dt className="text-xs opacity-75">Name on the order</dt>
+          <dd className="text-sm font-medium opacity-75">Pending…</dd>
+        </div>
+      </dl>
+      <p className="mt-2 text-xs opacity-80">
+        The seller will send your GrubHub order number and name here once they place your order. They&apos;ll appear
+        automatically.
+      </p>
     </div>
   );
 }
